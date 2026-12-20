@@ -110,9 +110,20 @@
       .print-sheet {
         background: #FFFFFF !important;
         color: #000000 !important;
-        border: 1px solid #000000 !important;
+        border: none !important;
         box-shadow: none !important;
-        padding: 12px !important;
+        padding: 0 !important;
+      }
+      .print-copy {
+        page-break-after: always;
+        break-after: page;
+        border: 1px solid #000000 !important;
+        padding: 14px !important;
+        margin-bottom: 0 !important;
+      }
+      .print-copy:last-child {
+        page-break-after: auto;
+        break-after: auto;
       }
       .print-sheet * {
         color: #000000 !important;
@@ -291,6 +302,12 @@
           <button onclick="navigateTo('invoice')" data-nav="invoice" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
             <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-gold"></i> Create Tax Invoice
           </button>
+          <button onclick="navigateTo('dc')" data-nav="dc" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-truck-ramp-box w-4 text-center text-gold"></i> Create Delivery Challan (DC)
+          </button>
+          <button onclick="navigateTo('grn')" data-nav="grn" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-clipboard-check w-4 text-center text-gold"></i> Create GRN (Inward)
+          </button>
 
           <div class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/60">Registers & Mandatory Logs</div>
           <button onclick="navigateTo('logs')" data-nav="logs" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
@@ -420,7 +437,7 @@
         email: 'sbventerprises2026@gmail.com',
         gstin: '33QUYPS3022N1ZK',
         state: 'Tamil Nadu (33)',
-        bank: 'HDFC Bank • A/c :50100611322525 • IFSC: HDFC0001876 • Mahindra City Branch'
+        bank: 'HDFC BANK • A/c: 50100611322525 • IFSC: HDFC0001876 • Mahindra City (Chengalpattu / Chennai, Tamil Nadu)'
       },
       customers: [
         { id: 'CUST-001', name: 'Apex Manufacturing Pvt Ltd', contact: 'Ramesh K', phone: '9840123456', email: 'ramesh@apexmfg.com', address: 'Plot 12, Industrial Estate, Chennai - 600032', gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)', creditLimit: 500000 },
@@ -516,6 +533,28 @@
           taxable: 68000, gstAmt: 12240, total: 80240, status: 'Partial', createdBy: 'Admin'
         }
       ],
+      dcs: [
+        {
+          no: 'DC/2026-27/001', date: '2026-04-04', refPo: 'AMPL/PO/102', vehicleNo: 'TN 85 AZ 1021',
+          dcType: 'Returnable', customerId: 'CUST-001', customerName: 'Apex Manufacturing Pvt Ltd',
+          gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 100, rate: 42, gst: 18 }
+          ],
+          taxable: 4200, status: 'Dispatched', createdBy: 'Harikishnan'
+        }
+      ],
+      grns: [
+        {
+          no: 'GRN/2026-27/001', date: '2026-04-10', grnType: 'Trading (Stock)', refPo: 'PO/2026-27/001', invoiceNo: 'PAF/INV/881',
+          vehicleNo: 'MH 12 PQ 4410', supplierId: 'SUP-001', supplierName: 'Precision Alloys & Fasteners India',
+          gstin: '27AABCP1111A1Z1', qcStatus: 'Accepted',
+          items: [
+            { code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', poQty: 1000, recvQty: 1000, rejQty: 0, rate: 28, gst: 18 }
+          ],
+          taxable: 28000, gstAmt: 5040, total: 33040, status: 'Stock Updated', createdBy: 'Kamal'
+        }
+      ],
       invoices: [
         {
           no: 'INV/2026-27/001', date: '2026-04-04', refPo: 'AMPL/PO/102', vehicleNo: 'TN 85 AZ 1021',
@@ -576,8 +615,10 @@
       ]
     };
 
-    const STORAGE_KEY = 'SBV_ENTERPRISES_ERP_DB_V5';
+    const STORAGE_KEY = 'SBV_ENTERPRISES_ERP_DB_V8';
     let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DB));
+    if (!Array.isArray(db.dcs)) db.dcs = JSON.parse(JSON.stringify(DEFAULT_DB.dcs));
+    if (!Array.isArray(db.grns)) db.grns = JSON.parse(JSON.stringify(DEFAULT_DB.grns));
     if (!Array.isArray(db.users) || !db.users.length) {
       db.users = JSON.parse(JSON.stringify(ERP_USERS));
     }
@@ -589,6 +630,12 @@
     let qtLines = [];
     let poLines = [];
     let invLines = [];
+    let dcLines = [];
+    let grnLines = [];
+
+    function canDeleteRecords() {
+      return Boolean(currentUser && currentUser.id === 'admin' && currentUser.canDelete !== false);
+    }
 
     function saveDB() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -766,6 +813,8 @@
         case 'quotation': renderQuotationForm(main); break;
         case 'po': renderPOForm(main); break;
         case 'invoice': renderInvoiceForm(main); break;
+        case 'dc': renderDCForm(main); break;
+        case 'grn': renderGRNForm(main); break;
         case 'logs': renderLogsView(main); break;
         case 'customers': renderCustomersView(main); break;
         case 'suppliers': renderSuppliersView(main); break;
@@ -801,11 +850,232 @@
         savePO();
       } else if (currentView === 'invoice') {
         saveInvoice();
+      } else if (currentView === 'dc') {
+        saveDC();
+      } else if (currentView === 'grn') {
+        saveGRN();
       } else {
         saveDB();
         addAuditLog('Manual State Save', currentView.toUpperCase(), 'Synchronized local ERP database');
         showToast('All ERP data & logs saved securely!', 'success');
       }
+    }
+
+    const PRINT_COPIES = [
+      { label: 'ORIGINAL FOR RECIPIENT', short: 'ORIGINAL' },
+      { label: 'TRIPLICATE FOR ASSESSEE', short: 'TRIPLICATE' },
+      { label: 'DUPLICATE FOR TRANSPORTER', short: 'DUPLICATE' },
+      { label: 'EXTRA COPY', short: 'EXTRA' }
+    ];
+
+    function buildInvoicePrintCopies(container) {
+      const sheet = container.querySelector('.print-sheet');
+      if (!sheet) return;
+      const existing = document.getElementById('multi-copy-print-container');
+      if (existing) existing.remove();
+
+      const invNo = document.getElementById('invoice-no')?.value || '';
+      const invDate = document.getElementById('invoice-date')?.value || '';
+      const refPo = document.getElementById('invoice-refpo')?.value || '';
+      const vehicleNo = (document.getElementById('invoice-vehicle')?.value || '').toUpperCase();
+      const payStatus = document.getElementById('invoice-status')?.value || '';
+      const custCode = document.getElementById('invoice-cust-code')?.value || '';
+      const custName = document.getElementById('invoice-cust-name')?.value || '';
+      const custGstin = document.getElementById('invoice-cust-gstin')?.value || '';
+      const custState = document.getElementById('invoice-cust-state')?.value || '';
+      const custAddr = document.getElementById('invoice-cust-addr')?.value || '';
+      const custContact = document.getElementById('invoice-cust-contact')?.value || '';
+      const custPhone = document.getElementById('invoice-cust-phone')?.value || '';
+      const totals = recalcInvoice();
+
+      const rowsHtml = invLines.map((l, i) => {
+        const tax = (l.qty || 0) * (l.rate || 0) * (1 - (l.disc || 0) / 100);
+        return `<tr>
+          <td class="p-1.5 border border-gray-700">${i + 1}</td>
+          <td class="p-1.5 border border-gray-700 font-mono">${l.code}</td>
+          <td class="p-1.5 border border-gray-700">${l.name}</td>
+          <td class="p-1.5 border border-gray-700 font-mono">${l.hsn}</td>
+          <td class="p-1.5 border border-gray-700">${l.unit}</td>
+          <td class="p-1.5 border border-gray-700 text-right">${l.qty}</td>
+          <td class="p-1.5 border border-gray-700 text-right">${formatINR(l.rate)}</td>
+          <td class="p-1.5 border border-gray-700 text-right">${l.disc || 0}%</td>
+          <td class="p-1.5 border border-gray-700 text-right">${l.gst || 0}%</td>
+          <td class="p-1.5 border border-gray-700 text-right font-semibold">${formatINR(tax)}</td>
+        </tr>`;
+      }).join('');
+
+      const wrap = document.createElement('div');
+      wrap.id = 'multi-copy-print-container';
+      wrap.className = 'hidden print:block';
+      wrap.innerHTML = PRINT_COPIES.map(cp => `
+        <div class="print-copy bg-white text-black space-y-4 text-xs">
+          <div class="flex justify-between items-start border-b-2 border-black pb-3">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest">GST TAX INVOICE • GSTIN: ${db.company.gstin}</div>
+              <div class="text-xl font-bold">${db.company.name}</div>
+              <div class="text-[10px]">${db.company.address}</div>
+              <div class="text-[10px]">Tel: ${db.company.phone} • Email: ${db.company.email}</div>
+            </div>
+            <div class="text-right">
+              <div class="inline-block px-3 py-1 border-2 border-black font-bold text-[11px] uppercase">${cp.label}</div>
+              <div class="mt-2 font-mono font-bold text-sm">${invNo}</div>
+              <div class="text-[10px]">Date: ${invDate} | PO Ref: ${refPo || 'DIRECT'}</div>
+              <div class="text-[10px] font-mono">Vehicle: ${vehicleNo || 'N/A'} | Status: ${payStatus}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4 border border-black p-3 text-[11px]">
+            <div>
+              <div class="font-bold uppercase underline mb-1">Billed To (${custCode})</div>
+              <div class="font-bold">${custName}</div>
+              <div>GSTIN: <span class="font-mono">${custGstin}</span></div>
+              <div>${custAddr}</div>
+              <div>${custContact} • ${custPhone}</div>
+            </div>
+            <div>
+              <div class="font-bold uppercase underline mb-1">Supply & Bank Details</div>
+              <div>Place of Supply: ${custState}</div>
+              <div>Account Name: ${db.company.name} (Prop: ${db.company.proprietor})</div>
+              <div>Bank: ${db.company.bank}</div>
+              <div>Prepared By: ${currentUser ? currentUser.name : ''}</div>
+            </div>
+          </div>
+          <table class="w-full text-left text-[10px] border-collapse border border-black">
+            <thead>
+              <tr class="bg-gray-200">
+                <th class="p-1.5 border border-black">#</th>
+                <th class="p-1.5 border border-black">Code</th>
+                <th class="p-1.5 border border-black">Description</th>
+                <th class="p-1.5 border border-black">HSN</th>
+                <th class="p-1.5 border border-black">Unit</th>
+                <th class="p-1.5 border border-black text-right">Qty</th>
+                <th class="p-1.5 border border-black text-right">Rate</th>
+                <th class="p-1.5 border border-black text-right">Disc%</th>
+                <th class="p-1.5 border border-black text-right">GST%</th>
+                <th class="p-1.5 border border-black text-right">Taxable</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="flex justify-between items-end pt-2">
+            <div class="w-1/2 text-[10px] space-y-1">
+              <div class="font-bold">Declaration:</div>
+              <div>Certified that the particulars given above are true and correct. Subject to Kancheepuram / Chennai Jurisdiction.</div>
+              <div class="pt-6 border-t border-black w-48 text-center">Receiver's Signature & Seal</div>
+            </div>
+            <div class="w-64 border border-black p-3 text-[11px] space-y-1">
+              <div class="flex justify-between"><span>Taxable:</span><span>${formatINR(totals.taxable)}</span></div>
+              <div class="flex justify-between"><span>CGST:</span><span>${formatINR(totals.cgst)}</span></div>
+              <div class="flex justify-between"><span>SGST:</span><span>${formatINR(totals.sgst)}</span></div>
+              <div class="flex justify-between"><span>IGST:</span><span>${formatINR(totals.igst)}</span></div>
+              <div class="flex justify-between font-bold text-sm border-t border-black pt-1"><span>GRAND TOTAL:</span><span>${formatINR(totals.total)}</span></div>
+              <div class="pt-6 text-right font-bold text-[10px]">For ${db.company.name}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      sheet.classList.add('print:hidden');
+      container.appendChild(wrap);
+    }
+
+    function buildDCPrintCopies(container) {
+      const sheet = container.querySelector('.print-sheet');
+      if (!sheet) return;
+      const existing = document.getElementById('multi-copy-print-container');
+      if (existing) existing.remove();
+
+      const dcNo = document.getElementById('dc-no')?.value || '';
+      const dcDate = document.getElementById('dc-date')?.value || '';
+      const dcType = document.getElementById('dc-type')?.value || '';
+      const vehicleNo = (document.getElementById('dc-vehicle')?.value || '').toUpperCase();
+      const status = document.getElementById('dc-status')?.value || '';
+      const refPo = document.getElementById('dc-refpo')?.value || '';
+      const custCode = document.getElementById('dc-cust-code')?.value || '';
+      const custName = document.getElementById('dc-cust-name')?.value || '';
+      const custGstin = document.getElementById('dc-cust-gstin')?.value || '';
+      const custAddr = document.getElementById('dc-cust-addr')?.value || '';
+      const custContact = document.getElementById('dc-cust-contact')?.value || '';
+      const custPhone = document.getElementById('dc-cust-phone')?.value || '';
+      const remarks = document.getElementById('dc-remarks')?.value || '';
+      const { qtySum, taxable } = recalcDC();
+
+      const rowsHtml = dcLines.map((l, i) => {
+        const val = (l.qty || 0) * (l.rate || 0);
+        return `<tr>
+          <td class="p-1.5 border border-black">${i + 1}</td>
+          <td class="p-1.5 border border-black font-mono">${l.code}</td>
+          <td class="p-1.5 border border-black">${l.name}</td>
+          <td class="p-1.5 border border-black font-mono">${l.hsn}</td>
+          <td class="p-1.5 border border-black">${l.unit}</td>
+          <td class="p-1.5 border border-black text-right">${l.qty}</td>
+          <td class="p-1.5 border border-black text-right">${formatINR(l.rate)}</td>
+          <td class="p-1.5 border border-black text-right font-semibold">${formatINR(val)}</td>
+        </tr>`;
+      }).join('');
+
+      const wrap = document.createElement('div');
+      wrap.id = 'multi-copy-print-container';
+      wrap.className = 'hidden print:block';
+      wrap.innerHTML = PRINT_COPIES.map(cp => `
+        <div class="print-copy bg-white text-black space-y-4 text-xs">
+          <div class="flex justify-between items-start border-b-2 border-black pb-3">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-widest">DELIVERY CHALLAN (${dcType}) • GSTIN: ${db.company.gstin}</div>
+              <div class="text-xl font-bold">${db.company.name}</div>
+              <div class="text-[10px]">${db.company.address}</div>
+              <div class="text-[10px]">Tel: ${db.company.phone}</div>
+            </div>
+            <div class="text-right">
+              <div class="inline-block px-3 py-1 border-2 border-black font-bold text-[11px] uppercase">${cp.label}</div>
+              <div class="mt-2 font-mono font-bold text-sm">${dcNo}</div>
+              <div class="text-[10px]">Date: ${dcDate} | Ref: ${refPo || 'N/A'}</div>
+              <div class="text-[10px] font-mono">Vehicle: ${vehicleNo || 'N/A'} | Status: ${status}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4 border border-black p-3 text-[11px]">
+            <div>
+              <div class="font-bold uppercase underline mb-1">Consignee (${custCode})</div>
+              <div class="font-bold">${custName}</div>
+              <div>GSTIN: <span class="font-mono">${custGstin}</span></div>
+              <div>${custAddr}</div>
+              <div>${custContact} • ${custPhone}</div>
+            </div>
+            <div>
+              <div class="font-bold uppercase underline mb-1">Dispatch Notes</div>
+              <div>${remarks}</div>
+              <div class="mt-2">Prepared By: ${currentUser ? currentUser.name : ''}</div>
+            </div>
+          </div>
+          <table class="w-full text-left text-[10px] border-collapse border border-black">
+            <thead>
+              <tr class="bg-gray-200">
+                <th class="p-1.5 border border-black">#</th>
+                <th class="p-1.5 border border-black">Code</th>
+                <th class="p-1.5 border border-black">Description</th>
+                <th class="p-1.5 border border-black">HSN</th>
+                <th class="p-1.5 border border-black">Unit</th>
+                <th class="p-1.5 border border-black text-right">Qty</th>
+                <th class="p-1.5 border border-black text-right">Rate</th>
+                <th class="p-1.5 border border-black text-right">Value</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="flex justify-between items-end pt-2">
+            <div class="w-1/2 text-[10px] space-y-1">
+              <div class="pt-6 border-t border-black w-48 text-center">Receiver's Signature & Seal</div>
+            </div>
+            <div class="w-64 border border-black p-3 text-[11px] space-y-1">
+              <div class="flex justify-between"><span>Total Qty:</span><span class="font-bold">${qtySum}</span></div>
+              <div class="flex justify-between font-bold text-sm border-t border-black pt-1"><span>CHALLAN VALUE:</span><span>${formatINR(taxable)}</span></div>
+              <div class="pt-6 text-right font-bold text-[10px]">For ${db.company.name}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      sheet.classList.add('print:hidden');
+      container.appendChild(wrap);
     }
 
     function triggerPrint() {
@@ -814,7 +1084,16 @@
         showToast('Print access denied by Admin!', 'error');
         return;
       }
-      addAuditLog('Print Triggered', currentView.toUpperCase(), `Printed ${currentView} document/report`);
+      const main = document.getElementById('main-content');
+      let copyCount = 1;
+      if (currentView === 'invoice') {
+        buildInvoicePrintCopies(main);
+        copyCount = 4;
+      } else if (currentView === 'dc') {
+        buildDCPrintCopies(main);
+        copyCount = 4;
+      }
+      addAuditLog('Print Triggered', currentView.toUpperCase(), `Printed ${currentView} (${copyCount} copies: Original, Triplicate, Duplicate, Extra)`);
       window.print();
     }
 
@@ -876,6 +1155,28 @@
           }));
           const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Ref PO': refPo, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]);
           XLSX.utils.book_append_sheet(wb, ws, 'Tax_Invoice_Draft');
+        } else if (currentView === 'dc') {
+          const vehicleNo = (document.getElementById('dc-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
+          const dcType = document.getElementById('dc-type')?.value || 'Non-Returnable';
+          const rows = dcLines.map((l, i) => ({
+            'S.No': i + 1, 'DC Type': dcType, 'Vehicle No': vehicleNo, 'Item Code': l.code,
+            'Description': l.name, 'HSN/SAC': l.hsn, 'Unit': l.unit, 'Qty': l.qty,
+            'Rate (INR)': l.rate, 'Taxable Value': (l.qty * l.rate).toFixed(2)
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'DC Type': dcType, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]);
+          XLSX.utils.book_append_sheet(wb, ws, 'DC_Draft');
+        } else if (currentView === 'grn') {
+          const grnType = document.getElementById('grn-type')?.value || 'Trading (Stock)';
+          const refPo = (document.getElementById('grn-refpo')?.value || '').trim() || 'DIRECT';
+          const vehicleNo = (document.getElementById('grn-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
+          const rows = grnLines.map((l, i) => ({
+            'S.No': i + 1, 'GRN Type': grnType, 'Ref PO': refPo, 'Vehicle No': vehicleNo, 'Item Code': l.code,
+            'Description': l.name, 'HSN/SAC': l.hsn, 'Unit': l.unit, 'PO Qty': l.poQty,
+            'Received Qty': l.recvQty, 'Rejected Qty': l.rejQty, 'Accepted Qty': Math.max(0, (l.recvQty || 0) - (l.rejQty || 0)),
+            'Rate': l.rate, 'Taxable Value': (Math.max(0, (l.recvQty || 0) - (l.rejQty || 0)) * l.rate).toFixed(2)
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'GRN Type': grnType, 'Ref PO': refPo, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]);
+          XLSX.utils.book_append_sheet(wb, ws, 'GRN_Draft');
         } else {
           XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.quotations.map(q => ({
             'Quotation No': q.no, 'Date': q.date, 'Valid Until': q.validUntil, 'Customer ID': q.customerId,
@@ -902,6 +1203,17 @@
             'Current Stock': it.opening + it.inward - it.outward
           }))), 'Item_Stock_Master');
 
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((db.dcs || []).map(d => ({
+            'DC No': d.no, 'Date': d.date, 'DC Type': d.dcType || 'Non-Returnable', 'Ref PO': d.refPo || 'N/A',
+            'Vehicle No': d.vehicleNo || 'N/A', 'Customer ID': d.customerId, 'Customer Name': d.customerName,
+            'Taxable': d.taxable, 'Status': d.status, 'Created By': d.createdBy
+          }))), 'DC_Log');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((db.grns || []).map(g => ({
+            'GRN No': g.no, 'Date': g.date, 'GRN Type': g.grnType || 'Trading (Stock)', 'Ref PO': g.refPo || 'N/A',
+            'Supplier Invoice': g.invoiceNo || 'N/A', 'Vehicle No': g.vehicleNo || 'N/A', 'Supplier ID': g.supplierId,
+            'Supplier Name': g.supplierName, 'QC Status': g.qcStatus, 'Taxable': g.taxable, 'GST': g.gstAmt,
+            'Total': g.total, 'Status': g.status, 'Created By': g.createdBy
+          }))), 'GRN_Log');
           XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.auditLogs), 'Audit_Trail_Log');
           fileName = `SBV_Enterprises_Full_ERP_Registers_${todayISO()}.xlsx`;
         }
@@ -913,6 +1225,86 @@
         console.error(err);
         showToast('Excel export failed. Please try again.', 'error');
       }
+    }
+
+    // Admin-only delete helpers for Logs, Customer Master, Supplier Master & Item Master
+    function deleteLogRecord(type, refNo) {
+      if (!canDeleteRecords()) {
+        showToast('Only Admin ID can delete Log entries!', 'error');
+        return;
+      }
+      if (!confirm(`Delete ${type.toUpperCase()} log entry ${refNo}?`)) return;
+      if (type === 'quotations') db.quotations = db.quotations.filter(q => q.no !== refNo);
+      else if (type === 'pos') db.pos = db.pos.filter(p => p.no !== refNo);
+      else if (type === 'invoices') db.invoices = db.invoices.filter(i => i.no !== refNo);
+      else if (type === 'dcs') db.dcs = (db.dcs || []).filter(d => d.no !== refNo);
+      else if (type === 'grns') db.grns = (db.grns || []).filter(g => g.no !== refNo);
+      addAuditLog('Deleted Log Entry', `${type.toUpperCase()}:${refNo}`, `Deleted ${refNo} by Admin`);
+      showToast(`${refNo} deleted from log!`, 'success');
+      renderLogsView(document.getElementById('main-content'));
+    }
+
+    function deleteAuditLogEntry(idx) {
+      if (!canDeleteRecords()) {
+        showToast('Only Admin ID can delete Audit Trail logs!', 'error');
+        return;
+      }
+      const entry = db.auditLogs[idx];
+      if (!entry) return;
+      if (!confirm(`Delete audit log entry [${entry.ref}]?`)) return;
+      db.auditLogs.splice(idx, 1);
+      saveDB();
+      showToast('Audit log entry deleted!', 'success');
+      renderLogsView(document.getElementById('main-content'));
+    }
+
+    function clearAllAuditLogs() {
+      if (!canDeleteRecords()) {
+        showToast('Only Admin ID can clear Audit Trail logs!', 'error');
+        return;
+      }
+      if (!confirm('Clear ALL Audit Trail log entries?')) return;
+      const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
+      db.auditLogs = [{ timestamp: now, user: 'Admin', action: 'Cleared Audit Trail', ref: 'AUDIT-LOG', details: 'All previous audit entries cleared by Admin' }];
+      saveDB();
+      showToast('Audit Trail cleared!', 'success');
+      renderLogsView(document.getElementById('main-content'));
+    }
+
+    function deleteCustomerRecord(custId) {
+      if (!canDeleteRecords()) {
+        showToast('Only Admin ID can delete Customer Codes!', 'error');
+        return;
+      }
+      if (!confirm(`Delete Customer Code ${custId}?`)) return;
+      db.customers = db.customers.filter(c => c.id !== custId);
+      addAuditLog('Deleted Customer Code', custId, `Removed ${custId} from Customer Master`);
+      showToast(`Customer ${custId} deleted!`, 'success');
+      renderCustomersView(document.getElementById('main-content'));
+    }
+
+    function deleteSupplierRecord(supId) {
+      if (!canDeleteRecords()) {
+        showToast('Only Admin ID can delete Supplier Codes!', 'error');
+        return;
+      }
+      if (!confirm(`Delete Supplier Code ${supId}?`)) return;
+      db.suppliers = db.suppliers.filter(s => s.id !== supId);
+      addAuditLog('Deleted Supplier Code', supId, `Removed ${supId} from Supplier Master`);
+      showToast(`Supplier ${supId} deleted!`, 'success');
+      renderSuppliersView(document.getElementById('main-content'));
+    }
+
+    function deleteItemRecord(itemCode) {
+      if (!canDeleteRecords()) {
+        showToast('Only Admin ID can delete Item Codes!', 'error');
+        return;
+      }
+      if (!confirm(`Delete Item Code ${itemCode}?`)) return;
+      db.items = db.items.filter(i => i.code !== itemCode);
+      addAuditLog('Deleted Item Code', itemCode, `Removed ${itemCode} from Item Master`);
+      showToast(`Item ${itemCode} deleted!`, 'success');
+      renderItemsView(document.getElementById('main-content'));
     }
 
     // 6. EXECUTIVE DASHBOARD VIEW
@@ -1240,6 +1632,7 @@
       showToast(`Auto-picked ${cust.id}: ${cust.name} (${cust.state})`);
       if (prefix === 'qt') recalcQuotation();
       if (prefix === 'invoice') recalcInvoice();
+      if (prefix === 'dc') recalcDC();
     }
 
     function renderQtRows() {
@@ -1284,6 +1677,9 @@
       } else if (docType === 'invoice') {
         invLines[idx] = { ...invLines[idx], code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, rate: item.sellRate, gst: item.gst };
         renderInvRows();
+      } else if (docType === 'dc') {
+        dcLines[idx] = { ...dcLines[idx], code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, rate: item.sellRate, gst: item.gst };
+        renderDcRows();
       }
       showToast(`Auto-picked ${item.code}: ${item.name}`);
     }
@@ -1722,8 +2118,9 @@
             <div class="md:col-span-7 space-y-2 text-xs">
               <div class="p-3.5 rounded-xl bg-obsidian border border-gold/20">
                 <div class="font-bold text-gold-light mb-1">Bank & Declaration Details</div>
-                <div class="text-gray-300">Account Name: <span class="text-white font-semibold">SBV ENTERPRISES</span></div>
-                <div class="text-gray-300">Bank: <span class="text-white">${db.company.bank}</span></div>
+                <div class="text-gray-300">Account / Enterprise Name: <span class="text-white font-semibold">${db.company.name} (Proprietor: ${db.company.proprietor})</span></div>
+                <div class="text-gray-300">Bank Name: <span class="text-white">HDFC BANK</span> • Account Number: <span class="text-white font-mono">50100611322525</span></div>
+                <div class="text-gray-300">IFSC Code: <span class="text-white font-mono">HDFC0001876</span> • Branch: <span class="text-white">Mahindra City (Chengalpattu / Chennai, Tamil Nadu)</span></div>
                 <div class="text-gray-400 text-[11px] mt-1">Certified that the particulars given above are true and correct. Subject to Kancheepuram / Chennai Jurisdiction.</div>
               </div>
               <div class="text-[11px] text-gray-400">Generated By: <span class="text-gold-light font-semibold">${currentUser.name}</span> • For SBV ENTERPRISES (Authorized Signatory)</div>
@@ -1869,6 +2266,514 @@
       navigateTo('logs');
     }
 
+    // 9B. CREATE DELIVERY CHALLAN (DC)
+    function renderDCForm(container) {
+      if (!Array.isArray(db.dcs)) db.dcs = [];
+      const nextDcNo = nextDocNumber('DC', db.dcs);
+      if (dcLines.length === 0) {
+        dcLines = [{ code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 100, rate: 42, gst: 18 }];
+      }
+
+      container.innerHTML = `
+        <div class="print-sheet p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gold/30 pb-4 gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-gold/20 text-gold text-[10px] font-bold">DELIVERY CHALLAN (DC)</span>
+                <span class="text-xs font-mono text-gold-light">GSTIN: 33QUYPS3022N1ZK</span>
+              </div>
+              <h1 class="text-2xl font-display font-bold text-white mt-1">SBV ENTERPRISES</h1>
+              <p class="text-[11px] text-gray-400">Door No 84/1F & No. 379, Vandalur Walajabad Main Rd, Zion Nagar, Serapanancheri, Padappai - 601301</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 w-full md:w-auto">
+              <div>
+                <label class="block text-[10px] text-gold uppercase">DC No</label>
+                <input type="text" id="dc-no" value="${nextDcNo}" class="gold-input w-full px-2.5 py-1.5 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">DC Date</label>
+                <input type="date" id="dc-date" value="${todayISO()}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">DC Type</label>
+                <select id="dc-type" class="gold-input w-full px-2.5 py-1.5 text-xs">
+                  <option value="Returnable">Returnable</option>
+                  <option value="Non-Returnable">Non-Returnable</option>
+                  <option value="Job Work">Job Work</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Vehicle No</label>
+                <input type="text" id="dc-vehicle" placeholder="e.g., TN 85 AZ 1234" class="gold-input w-full px-2.5 py-1.5 text-xs uppercase font-mono" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Status</label>
+                <select id="dc-status" class="gold-input w-full px-2.5 py-1.5 text-xs">
+                  <option value="Dispatched">Dispatched</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Returned">Returned</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-obsidian border border-gold/25">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-wand-magic-sparkles text-gold mr-1.5"></i>Consignee / Customer Code Auto-Pick</span>
+              <span class="text-[11px] text-gray-400">Ref PO / Gate Pass details can be added below</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] text-gold mb-1">Select Customer Code *</label>
+                <select id="dc-cust-code" onchange="autoPickCustomer('dc')" class="gold-input w-full px-3 py-2 text-xs font-bold text-gold-light">
+                  <option value="">-- Choose Customer ID --</option>
+                  ${db.customers.map(c => `<option value="${c.id}">${c.id} — ${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Consignee Name</label>
+                <input type="text" id="dc-cust-name" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Customer GSTIN</label>
+                <input type="text" id="dc-cust-gstin" class="gold-input w-full px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Ref PO / Gate Pass</label>
+                <input type="text" id="dc-refpo" placeholder="e.g., PO/2026-27/001" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] text-gray-400 mb-1">Delivery Address</label>
+                <input type="text" id="dc-cust-addr" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Contact Person</label>
+                <input type="text" id="dc-cust-contact" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Phone / State</label>
+                <input type="text" id="dc-cust-phone" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+            </div>
+            <input type="hidden" id="dc-cust-state" value="Tamil Nadu (33)" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-boxes-stacked text-gold mr-1.5"></i>Challan Items (Item Code Auto-Pick)</span>
+              <button type="button" onclick="addDcRow()" class="no-print px-3 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Add Item Row
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-gold/20">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-obsidian text-gold border-b border-gold/25">
+                  <tr>
+                    <th class="p-2.5 w-8">#</th>
+                    <th class="p-2.5 w-40">Item Code (Auto-Pick)</th>
+                    <th class="p-2.5">Description</th>
+                    <th class="p-2.5 w-20">HSN</th>
+                    <th class="p-2.5 w-16">Unit</th>
+                    <th class="p-2.5 w-20">Qty</th>
+                    <th class="p-2.5 w-24">Rate (₹)</th>
+                    <th class="p-2.5 w-28 text-right">Value (₹)</th>
+                    <th class="p-2.5 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="dc-lines-body" class="divide-y divide-gray-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <div class="md:col-span-7 space-y-2 text-xs">
+              <label class="block font-semibold text-gold-light">Transport / Remarks</label>
+              <textarea id="dc-remarks" rows="3" class="gold-input w-full p-3 text-xs">Material dispatched subject to QC check. Please sign & return duplicate copy for acknowledgment.</textarea>
+              <div class="text-[11px] text-gray-400">Prepared By: <span class="text-gold-light font-semibold">${currentUser.name}</span></div>
+            </div>
+            <div class="md:col-span-5 p-4 rounded-xl bg-obsidian border border-gold/30 space-y-2 text-xs">
+              <div class="flex justify-between text-gray-300"><span>Total Challan Qty:</span><span id="dc-sum-qty" class="font-semibold">0</span></div>
+              <div class="border-t border-gold/30 pt-2 flex justify-between text-base font-bold gold-gradient-text">
+                <span>CHALLAN VALUE:</span><span id="dc-sum-taxable">₹0.00</span>
+              </div>
+              <button type="button" onclick="saveDC()" class="no-print w-full mt-2 py-2.5 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> SAVE DC TO DC LOG
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('dc-cust-code').value = 'CUST-001';
+      autoPickCustomer('dc');
+      renderDcRows();
+    }
+
+    function renderDcRows() {
+      const tbody = document.getElementById('dc-lines-body');
+      tbody.innerHTML = dcLines.map((line, idx) => {
+        const val = (line.qty || 0) * (line.rate || 0);
+        return `
+          <tr>
+            <td class="p-2 text-gray-400">${idx + 1}</td>
+            <td class="p-2">
+              <select onchange="autoPickItem('dc', ${idx}, this.value)" class="gold-input w-full px-2 py-1.5 text-xs font-mono font-bold text-gold-light">
+                ${db.items.map(it => `<option value="${it.code}" ${it.code === line.code ? 'selected' : ''}>${it.code}</option>`).join('')}
+              </select>
+            </td>
+            <td class="p-2"><input type="text" value="${line.name}" onchange="dcLines[${idx}].name=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="text" value="${line.hsn}" onchange="dcLines[${idx}].hsn=this.value" class="gold-input w-full px-2 py-1.5 text-xs font-mono" /></td>
+            <td class="p-2"><input type="text" value="${line.unit}" onchange="dcLines[${idx}].unit=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="1" value="${line.qty}" oninput="dcLines[${idx}].qty=Number(this.value); recalcDC()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" step="0.01" value="${line.rate}" oninput="dcLines[${idx}].rate=Number(this.value); recalcDC()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2 text-right font-semibold text-white">${formatINR(val)}</td>
+            <td class="p-2 text-center no-print">
+              <button type="button" onclick="removeDcRow(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      recalcDC();
+    }
+
+    function addDcRow() {
+      const item = db.items[0];
+      dcLines.push({ code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, qty: 1, rate: item.sellRate, gst: item.gst });
+      renderDcRows();
+    }
+
+    function removeDcRow(idx) {
+      if (dcLines.length > 1) {
+        dcLines.splice(idx, 1);
+        renderDcRows();
+      }
+    }
+
+    function recalcDC() {
+      let qtySum = 0, taxable = 0;
+      dcLines.forEach((l, idx) => {
+        const q = Number(l.qty || 0);
+        const val = q * Number(l.rate || 0);
+        qtySum += q;
+        taxable += val;
+        const cell = document.querySelectorAll('#dc-lines-body tr')[idx]?.children[7];
+        if (cell) cell.textContent = formatINR(val);
+      });
+      const qEl = document.getElementById('dc-sum-qty');
+      const tEl = document.getElementById('dc-sum-taxable');
+      if (qEl) qEl.textContent = qtySum;
+      if (tEl) tEl.textContent = formatINR(taxable);
+      return { qtySum, taxable };
+    }
+
+    function saveDC() {
+      if (!Array.isArray(db.dcs)) db.dcs = [];
+      const no = document.getElementById('dc-no').value.trim();
+      const customerName = document.getElementById('dc-cust-name').value.trim();
+      const vehicleNo = (document.getElementById('dc-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
+      const dcType = document.getElementById('dc-type')?.value || 'Non-Returnable';
+      if (!no || !customerName) {
+        showToast('Please select a valid Customer Code first!', 'error');
+        return;
+      }
+      const { taxable } = recalcDC();
+      const record = {
+        no,
+        date: document.getElementById('dc-date').value,
+        dcType,
+        refPo: document.getElementById('dc-refpo')?.value || 'N/A',
+        vehicleNo,
+        customerId: document.getElementById('dc-cust-code').value,
+        customerName,
+        gstin: document.getElementById('dc-cust-gstin').value,
+        state: document.getElementById('dc-cust-state')?.value || 'Tamil Nadu (33)',
+        items: JSON.parse(JSON.stringify(dcLines)),
+        taxable,
+        status: document.getElementById('dc-status').value,
+        createdBy: currentUser.name
+      };
+
+      const existingIdx = db.dcs.findIndex(d => d.no === no);
+      if (existingIdx >= 0) db.dcs[existingIdx] = record;
+      else db.dcs.push(record);
+
+      addAuditLog('Saved Delivery Challan', no, `${customerName} — ${dcType} (Veh: ${vehicleNo}, ${record.status})`);
+      showToast(`DC ${no} saved to DC Log!`, 'success');
+      dcLines = [];
+      activeLogTab = 'dcs';
+      navigateTo('logs');
+    }
+
+    // 9C. CREATE GRN (GOODS RECEIPT NOTE / INWARD)
+    function renderGRNForm(container) {
+      if (!Array.isArray(db.grns)) db.grns = [];
+      const nextGrnNo = nextDocNumber('GRN', db.grns);
+      if (grnLines.length === 0) {
+        grnLines = [{ code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', poQty: 500, recvQty: 500, rejQty: 0, rate: 28, gst: 18 }];
+      }
+
+      container.innerHTML = `
+        <div class="print-sheet p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gold/30 pb-4 gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-gold/20 text-gold text-[10px] font-bold">GOODS RECEIPT NOTE (GRN)</span>
+                <span class="text-xs font-mono text-gold-light">GSTIN: 33QUYPS3022N1ZK</span>
+              </div>
+              <h1 class="text-2xl font-display font-bold text-white mt-1">SBV ENTERPRISES • INWARD QC</h1>
+              <p class="text-[11px] text-gray-400">Warehouse: Door No 84/1F & No. 379, Zion Nagar, Serapanancheri, Padappai - 601301</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 w-full md:w-auto">
+              <div>
+                <label class="block text-[10px] text-gold uppercase">GRN Type</label>
+                <select id="grn-type" onchange="updateGrnTypeHint()" class="gold-input w-full px-2 py-1.5 text-xs font-bold text-gold-light">
+                  <option value="Trading (Stock)">Trading (Stock)</option>
+                  <option value="Service / Expense">Service / Expense</option>
+                  <option value="Asset">Asset</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">GRN No</label>
+                <input type="text" id="grn-no" value="${nextGrnNo}" class="gold-input w-full px-2.5 py-1.5 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">GRN Date</label>
+                <input type="date" id="grn-date" value="${todayISO()}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Ref PO No</label>
+                <input type="text" id="grn-refpo" placeholder="PO/2026-27/001" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Supplier Inv No</label>
+                <input type="text" id="grn-inv" placeholder="INV-101" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Vehicle No</label>
+                <input type="text" id="grn-vehicle" placeholder="TN 85 AZ 1234" class="gold-input w-full px-2.5 py-1.5 text-xs uppercase font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-obsidian border border-gold/25">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] text-gold mb-1">Select Supplier Code *</label>
+                <select id="grn-sup-code" onchange="autoPickGrnSupplier()" class="gold-input w-full px-3 py-2 text-xs font-bold text-gold-light">
+                  ${db.suppliers.map(s => `<option value="${s.id}">${s.id} — ${s.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Supplier Name</label>
+                <input type="text" id="grn-sup-name" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Supplier GSTIN</label>
+                <input type="text" id="grn-sup-gstin" class="gold-input w-full px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">QC Inspection Status</label>
+                <select id="grn-qc" class="gold-input w-full px-3 py-2 text-xs">
+                  <option value="Accepted">Accepted</option>
+                  <option value="Partial Reject">Partial Reject</option>
+                  <option value="Hold">Hold</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-boxes-packing text-gold mr-1.5"></i>Inward Items (Accepted Qty updates Item Master Stock)</span>
+              <button type="button" onclick="addGrnRow()" class="no-print px-3 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Add Item Row
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-gold/20">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-obsidian text-gold border-b border-gold/25">
+                  <tr>
+                    <th class="p-2 w-8">#</th>
+                    <th class="p-2 w-36">Item Code</th>
+                    <th class="p-2">Description</th>
+                    <th class="p-2 w-16">Unit</th>
+                    <th class="p-2 w-20">PO Qty</th>
+                    <th class="p-2 w-20">Recv Qty</th>
+                    <th class="p-2 w-20">Rej Qty</th>
+                    <th class="p-2 w-20">Acc Qty</th>
+                    <th class="p-2 w-24">Rate (₹)</th>
+                    <th class="p-2 w-28 text-right">Taxable (₹)</th>
+                    <th class="p-2 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="grn-lines-body" class="divide-y divide-gray-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <div class="md:col-span-7 space-y-2 text-xs">
+              <div id="grn-type-hint" class="p-3.5 rounded-xl bg-obsidian border border-gold/20 text-gray-300">
+                Verified By: <span class="text-gold-light font-semibold">${currentUser.name}</span> • <span class="text-emerald-400 font-semibold">Trading (Stock)</span>: Accepted Qty updates Item Master stock.
+              </div>
+            </div>
+            <div class="md:col-span-5 p-4 rounded-xl bg-obsidian border border-gold/30 space-y-2 text-xs">
+              <div class="flex justify-between text-gray-300"><span>Accepted Taxable:</span><span id="grn-sum-taxable" class="font-semibold">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>Input GST:</span><span id="grn-sum-gst">₹0.00</span></div>
+              <div class="border-t border-gold/30 pt-2 flex justify-between text-base font-bold gold-gradient-text">
+                <span>GRN TOTAL:</span><span id="grn-sum-total">₹0.00</span>
+              </div>
+              <button type="button" onclick="saveGRN()" class="no-print w-full mt-2 py-2.5 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> SAVE GRN & UPDATE STOCK
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      autoPickGrnSupplier();
+      renderGrnRows();
+    }
+
+    function updateGrnTypeHint() {
+      const t = document.getElementById('grn-type')?.value || 'Trading (Stock)';
+      const el = document.getElementById('grn-type-hint');
+      if (!el) return;
+      let rule = '<span class="text-emerald-400 font-semibold">Trading (Stock)</span>: Accepted Qty updates Item Master stock.';
+      if (t === 'Service / Expense') rule = '<span class="text-amber-300 font-semibold">Service / Expense</span> (e.g., Shop Electrical / Service Bill): Stock is NOT updated.';
+      if (t === 'Asset') rule = '<span class="text-sky-300 font-semibold">Asset</span> (Capital / Fixed Asset): Stock is NOT updated (Asset Register).';
+      el.innerHTML = `Verified By: <span class="text-gold-light font-semibold">${currentUser.name}</span> • ${rule}`;
+    }
+
+    function autoPickGrnSupplier() {
+      const code = document.getElementById('grn-sup-code')?.value;
+      const sup = db.suppliers.find(s => s.id === code);
+      if (!sup) return;
+      document.getElementById('grn-sup-name').value = sup.name;
+      document.getElementById('grn-sup-gstin').value = sup.gstin;
+    }
+
+    function renderGrnRows() {
+      const tbody = document.getElementById('grn-lines-body');
+      tbody.innerHTML = grnLines.map((line, idx) => {
+        const acc = Math.max(0, (line.recvQty || 0) - (line.rejQty || 0));
+        const taxable = acc * (line.rate || 0);
+        return `
+          <tr>
+            <td class="p-2 text-gray-400">${idx + 1}</td>
+            <td class="p-2">
+              <select onchange="autoPickGrnItem(${idx}, this.value)" class="gold-input w-full px-2 py-1.5 text-xs font-mono font-bold text-gold-light">
+                ${db.items.map(it => `<option value="${it.code}" ${it.code === line.code ? 'selected' : ''}>${it.code}</option>`).join('')}
+              </select>
+            </td>
+            <td class="p-2"><input type="text" value="${line.name}" onchange="grnLines[${idx}].name=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="text" value="${line.unit}" onchange="grnLines[${idx}].unit=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" value="${line.poQty}" oninput="grnLines[${idx}].poQty=Number(this.value)" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" value="${line.recvQty}" oninput="grnLines[${idx}].recvQty=Number(this.value); recalcGRN()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" value="${line.rejQty}" oninput="grnLines[${idx}].rejQty=Number(this.value); recalcGRN()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2 font-mono font-bold text-emerald-400">${acc}</td>
+            <td class="p-2"><input type="number" min="0" step="0.01" value="${line.rate}" oninput="grnLines[${idx}].rate=Number(this.value); recalcGRN()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2 text-right font-semibold text-white">${formatINR(taxable)}</td>
+            <td class="p-2 text-center no-print">
+              <button type="button" onclick="removeGrnRow(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      recalcGRN();
+    }
+
+    function autoPickGrnItem(idx, code) {
+      const it = db.items.find(i => i.code === code);
+      if (!it) return;
+      grnLines[idx] = { ...grnLines[idx], code: it.code, name: it.name, hsn: it.hsn, unit: it.unit, rate: it.buyRate, gst: it.gst };
+      renderGrnRows();
+    }
+
+    function addGrnRow() {
+      const it = db.items[0];
+      grnLines.push({ code: it.code, name: it.name, hsn: it.hsn, unit: it.unit, poQty: 100, recvQty: 100, rejQty: 0, rate: it.buyRate, gst: it.gst });
+      renderGrnRows();
+    }
+
+    function removeGrnRow(idx) {
+      if (grnLines.length > 1) { grnLines.splice(idx, 1); renderGrnRows(); }
+    }
+
+    function recalcGRN() {
+      let taxable = 0, gstAmt = 0;
+      grnLines.forEach((l, idx) => {
+        const acc = Math.max(0, (l.recvQty || 0) - (l.rejQty || 0));
+        const lineTax = acc * (l.rate || 0);
+        taxable += lineTax;
+        gstAmt += lineTax * ((l.gst || 0) / 100);
+        const row = document.querySelectorAll('#grn-lines-body tr')[idx];
+        if (row) {
+          row.children[7].textContent = acc;
+          row.children[9].textContent = formatINR(lineTax);
+        }
+      });
+      const total = taxable + gstAmt;
+      const tEl = document.getElementById('grn-sum-taxable');
+      const gEl = document.getElementById('grn-sum-gst');
+      const totEl = document.getElementById('grn-sum-total');
+      if (tEl) tEl.textContent = formatINR(taxable);
+      if (gEl) gEl.textContent = formatINR(gstAmt);
+      if (totEl) totEl.textContent = formatINR(total);
+      return { taxable, gstAmt, total };
+    }
+
+    function saveGRN() {
+      if (!Array.isArray(db.grns)) db.grns = [];
+      const no = document.getElementById('grn-no').value.trim();
+      const supplierName = document.getElementById('grn-sup-name').value.trim();
+      const vehicleNo = (document.getElementById('grn-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
+      if (!no || !supplierName) return showToast('Select a valid Supplier Code first!', 'error');
+
+      const totals = recalcGRN();
+      const grnType = document.getElementById('grn-type')?.value || 'Trading (Stock)';
+      const isNew = !db.grns.some(g => g.no === no);
+      let stockStatus = 'No Stock Impact';
+      if (grnType === 'Trading (Stock)') {
+        if (isNew) {
+          grnLines.forEach(l => {
+            const acc = Math.max(0, (l.recvQty || 0) - (l.rejQty || 0));
+            const item = db.items.find(i => i.code === l.code);
+            if (item && item.code !== 'ITEM-010') item.inward += acc;
+          });
+        }
+        stockStatus = 'Stock Updated';
+      } else if (grnType === 'Asset') {
+        stockStatus = 'Asset Recorded';
+      }
+
+      const record = {
+        no,
+        date: document.getElementById('grn-date').value,
+        grnType,
+        refPo: document.getElementById('grn-refpo')?.value || 'DIRECT',
+        invoiceNo: document.getElementById('grn-inv')?.value || 'N/A',
+        vehicleNo,
+        supplierId: document.getElementById('grn-sup-code').value,
+        supplierName,
+        gstin: document.getElementById('grn-sup-gstin').value,
+        qcStatus: document.getElementById('grn-qc').value,
+        items: JSON.parse(JSON.stringify(grnLines)),
+        ...totals,
+        status: stockStatus,
+        createdBy: currentUser.name
+      };
+
+      const idx = db.grns.findIndex(g => g.no === no);
+      if (idx >= 0) db.grns[idx] = record;
+      else db.grns.push(record);
+
+      addAuditLog('Saved GRN', no, `${supplierName} — ${grnType} — ${formatINR(totals.total)} (QC: ${record.qcStatus}, Veh: ${vehicleNo})`);
+      showToast(`GRN ${no} saved & stock updated!`, 'success');
+      grnLines = [];
+      activeLogTab = 'grns';
+      navigateTo('logs');
+    }
+
     // 10. ALL LOGS & MANDATORY AUDIT TRAIL VIEW
     function renderLogsView(container) {
       container.innerHTML = `
@@ -1890,6 +2795,14 @@
               <button onclick="activeLogTab='invoices'; renderLogsView(document.getElementById('main-content'))"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'invoices' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
                 Invoice Log (${db.invoices.length})
+              </button>
+              <button onclick="activeLogTab='dcs'; renderLogsView(document.getElementById('main-content'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'dcs' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
+                DC Log (${(db.dcs || []).length})
+              </button>
+              <button onclick="activeLogTab='grns'; renderLogsView(document.getElementById('main-content'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'grns' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
+                GRN Log (${(db.grns || []).length})
               </button>
               <button onclick="activeLogTab='audit'; renderLogsView(document.getElementById('main-content'))"
                 class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'audit' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
@@ -1919,6 +2832,7 @@
                 <th class="p-3">Status</th>
                 <th class="p-3">Created By</th>
                 <th class="p-3 no-print">Action</th>
+                <th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -1941,6 +2855,13 @@
                     ` : '<span class="text-[10px] text-gray-500">Invoiced</span>'}
                   </td>
                 </tr>
+                  <td class="p-3 no-print">
+                    ${canDeleteRecords() ? `
+                      <button onclick="deleteLogRecord('quotations', '${q.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                  </td>
               `).join('')}
             </tbody>
           </table>
@@ -1959,6 +2880,7 @@
                 <th class="p-3">Total PO Value</th>
                 <th class="p-3">Status</th>
                 <th class="p-3">Created By</th>
+                <th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -1973,6 +2895,13 @@
                   <td class="p-3 font-bold text-gold-light">${formatINR(p.total)}</td>
                   <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold-light">${p.status}</span></td>
                   <td class="p-3 text-gray-400">${p.createdBy}</td>
+                  <td class="p-3 no-print">
+                    ${canDeleteRecords() ? `
+                      <button onclick="deleteLogRecord('pos', '${p.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                  </td>
                 </tr>
               `).join('')}
             </tbody>
@@ -1993,6 +2922,7 @@
                 <th class="p-3">Payment</th>
                 <th class="p-3">Created By</th>
                 <th class="p-3 no-print">Update</th>
+                <th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -2021,6 +2951,97 @@
                     ` : '<span class="text-[10px] text-emerald-400"><i class="fa-solid fa-check"></i> Settled</span>'}
                   </td>
                 </tr>
+                  <td class="p-3 no-print">
+                    ${canDeleteRecords() ? `
+                      <button onclick="deleteLogRecord('invoices', '${inv.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                  </td>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (activeLogTab === 'dcs') {
+        target.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian text-gold border-b border-gold/25">
+              <tr>
+                <th class="p-3">DC No</th>
+                <th class="p-3">Date</th>
+                <th class="p-3">DC Type</th>
+                <th class="p-3">Vehicle No</th>
+                <th class="p-3">Customer Name</th>
+                <th class="p-3">Value</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Created By</th>
+                <th class="p-3 no-print">Delete</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              ${(db.dcs || []).slice().reverse().map(d => `
+                <tr class="hover:bg-gold/5">
+                  <td class="p-3 font-mono font-bold text-gold-light">${d.no}</td>
+                  <td class="p-3 text-gray-300">${d.date}</td>
+                  <td class="p-3 text-gold">${d.dcType || 'Non-Returnable'}</td>
+                  <td class="p-3 font-mono text-gray-300">${d.vehicleNo || 'N/A'}</td>
+                  <td class="p-3 text-white font-medium">${d.customerName}</td>
+                  <td class="p-3 font-bold text-gold-light">${formatINR(d.taxable)}</td>
+                  <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold-light">${d.status}</span></td>
+                  <td class="p-3 text-gray-400">${d.createdBy}</td>
+                  <td class="p-3 no-print">
+                    ${canDeleteRecords() ? `
+                      <button onclick="deleteLogRecord('dcs', '${d.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (activeLogTab === 'grns') {
+        target.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian text-gold border-b border-gold/25">
+              <tr>
+                <th class="p-3">GRN No</th>
+                <th class="p-3">Date</th>
+                <th class="p-3">Type</th>
+                <th class="p-3">Ref PO</th>
+                <th class="p-3">Vehicle No</th>
+                <th class="p-3">Supplier Name</th>
+                <th class="p-3">QC Status</th>
+                <th class="p-3">Total</th>
+                <th class="p-3">Created By</th>
+                <th class="p-3 no-print">Delete</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              ${(db.grns || []).slice().reverse().map(g => `
+                <tr class="hover:bg-gold/5">
+                  <td class="p-3 font-mono font-bold text-gold-light">${g.no}</td>
+                  <td class="p-3 text-gray-300">${g.date}</td>
+                  <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    (g.grnType || 'Trading (Stock)') === 'Trading (Stock)' ? 'bg-emerald-500/20 text-emerald-300' :
+                    g.grnType === 'Asset' ? 'bg-sky-500/20 text-sky-300' :
+                    'bg-amber-500/20 text-amber-300'
+                  }">${g.grnType || 'Trading (Stock)'}</span></td>
+                  <td class="p-3 font-mono text-gold">${g.refPo || 'N/A'}</td>
+                  <td class="p-3 font-mono text-gray-300">${g.vehicleNo || 'N/A'}</td>
+                  <td class="p-3 text-white font-medium">${g.supplierName}</td>
+                  <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">${g.qcStatus}</span></td>
+                  <td class="p-3 font-bold text-gold-light">${formatINR(g.total)}</td>
+                  <td class="p-3 text-gray-400">${g.createdBy}</td>
+                  <td class="p-3 no-print">
+                    ${canDeleteRecords() ? `
+                      <button onclick="deleteLogRecord('grns', '${g.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                  </td>
+                </tr>
               `).join('')}
             </tbody>
           </table>
@@ -2030,9 +3051,14 @@
           <div class="mb-3 flex justify-between items-center">
             <span class="text-xs text-gold-light font-semibold">Immutable User Action & Audit History</span>
             ${currentUser.id === 'admin' ? `
-              <button onclick="resetDemoData()" class="no-print px-3 py-1 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-500/30 text-[11px] font-semibold cursor-pointer">
-                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Factory Demo Data
-              </button>
+              <div class="flex gap-2 no-print">
+                <button onclick="clearAllAuditLogs()" class="px-3 py-1 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-500/30 text-[11px] font-semibold cursor-pointer">
+                  <i class="fa-solid fa-trash mr-1"></i> Clear All Audit Logs
+                </button>
+                <button onclick="resetDemoData()" class="px-3 py-1 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-500/30 text-[11px] font-semibold cursor-pointer">
+                  <i class="fa-solid fa-rotate-left mr-1"></i> Reset Factory Demo Data
+                </button>
+              </div>
             ` : ''}
           </div>
           <table class="w-full text-left text-xs">
@@ -2043,16 +3069,24 @@
                 <th class="p-3">Action</th>
                 <th class="p-3">Document / Ref</th>
                 <th class="p-3">Details</th>
+                <th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
-              ${db.auditLogs.map(l => `
+              ${db.auditLogs.map((l, idx) => `
                 <tr class="hover:bg-gold/5">
                   <td class="p-3 font-mono text-gray-400">${l.timestamp}</td>
                   <td class="p-3 font-bold text-gold-light">${l.user}</td>
                   <td class="p-3 text-white">${l.action}</td>
                   <td class="p-3 font-mono text-gold">${l.ref}</td>
                   <td class="p-3 text-gray-300">${l.details}</td>
+                  <td class="p-3 no-print">
+                    ${canDeleteRecords() ? `
+                      <button onclick="deleteAuditLogEntry(${idx})" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                        <i class="fa-solid fa-trash mr-1"></i>Delete
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                  </td>
                 </tr>
               `).join('')}
             </tbody>
@@ -2126,6 +3160,7 @@
                   <th class="p-3">GSTIN</th>
                   <th class="p-3">State</th>
                   <th class="p-3">Address</th>
+                  <th class="p-3 no-print">Delete</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
@@ -2138,6 +3173,13 @@
                     <td class="p-3 font-mono text-gold">${c.gstin}</td>
                     <td class="p-3 text-gray-300">${c.state}</td>
                     <td class="p-3 text-gray-400">${c.address}</td>
+                    <td class="p-3 no-print">
+                      ${canDeleteRecords() ? `
+                        <button onclick="deleteCustomerRecord('${c.id}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                          <i class="fa-solid fa-trash mr-1"></i>Delete
+                        </button>
+                      ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2199,6 +3241,7 @@
                   <th class="p-3">GSTIN</th>
                   <th class="p-3">Terms</th>
                   <th class="p-3">Address</th>
+                  <th class="p-3 no-print">Delete</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
@@ -2211,6 +3254,13 @@
                     <td class="p-3 font-mono text-gold">${s.gstin}</td>
                     <td class="p-3 text-gold-light">${s.terms}</td>
                     <td class="p-3 text-gray-400">${s.address}</td>
+                    <td class="p-3 no-print">
+                      ${canDeleteRecords() ? `
+                        <button onclick="deleteSupplierRecord('${s.id}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                          <i class="fa-solid fa-trash mr-1"></i>Delete
+                        </button>
+                      ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2273,6 +3323,7 @@
                   <th class="p-3">Sell Rate</th>
                   <th class="p-3">Current Stock</th>
                   <th class="p-3">Status</th>
+                  <th class="p-3 no-print">Delete</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
@@ -2293,6 +3344,13 @@
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${low ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}">
                           ${it.code === 'ITEM-010' ? 'Active' : low ? 'Low Stock' : 'In Stock'}
                         </span>
+                      </td>
+                      <td class="p-3 no-print">
+                        ${canDeleteRecords() ? `
+                          <button onclick="deleteItemRecord('${it.code}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
+                            <i class="fa-solid fa-trash mr-1"></i>Delete
+                          </button>
+                        ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
                       </td>
                     </tr>
                   `;
@@ -2360,6 +3418,7 @@
                   <th class="p-3">Scope</th>
                   <th class="p-3 text-center">Download (Excel)</th>
                   <th class="p-3 text-center">Print</th>
+                  <th class="p-3 text-center">Delete (Admin)</th>
                   <th class="p-3 text-center">Active</th>
                   <th class="p-3">Password Reset</th>
                   <th class="p-3">Save</th>
@@ -2380,6 +3439,7 @@
                     </td>
                     <td class="p-2 text-center"><input type="checkbox" id="udl-${idx}" ${u.canDownload !== false ? 'checked' : ''} class="w-4 h-4 accent-amber-400 cursor-pointer" /></td>
                     <td class="p-2 text-center"><input type="checkbox" id="upr-${idx}" ${u.canPrint !== false ? 'checked' : ''} class="w-4 h-4 accent-amber-400 cursor-pointer" /></td>
+                    <td class="p-2 text-center"><input type="checkbox" ${u.id === 'admin' ? 'checked disabled' : 'disabled'} class="w-4 h-4 accent-red-400" title="Delete access is strictly locked to Admin ID" /></td>
                     <td class="p-2 text-center"><input type="checkbox" id="uact-${idx}" ${u.active !== false ? 'checked' : ''} ${u.id === 'admin' ? 'disabled' : ''} class="w-4 h-4 accent-emerald-400 cursor-pointer" /></td>
                     <td class="p-2"><input type="text" id="upw-${idx}" value="${u.password}" class="gold-input w-28 px-2 py-1 font-mono" /></td>
                     <td class="p-2">
