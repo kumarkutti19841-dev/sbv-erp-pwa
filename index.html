@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SBV ENTERPRISES — Black & Gold Industrial ERP Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (XLSX) for real Excel Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & Cinzel -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#08080B',
+            carbon: '#111116',
+            graphite: '#191922',
+            gold: {
+              light: '#F9E076',
+              DEFAULT: '#D4AF37',
+              dark: '#996515',
+              muted: 'rgba(212, 175, 55, 0.15)'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #08080B;
+      color: #F3F4F6;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom Gold Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #08080B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4B3A10;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D4AF37;
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #F9E076 0%, #D4AF37 50%, #AA771C 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-gradient-bg {
+      background: linear-gradient(135deg, #E5C158 0%, #D4AF37 50%, #A67C00 100%);
+    }
+
+    .gold-border-glow {
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      box-shadow: 0 4px 24px -4px rgba(212, 175, 55, 0.08);
+    }
+
+    .gold-input {
+      background-color: #0D0D12;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      color: #F9FAFB;
+      border-radius: 0.5rem;
+      transition: all 0.2s ease;
+    }
+    .gold-input:focus {
+      outline: none;
+      border-color: #F9E076;
+      box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+    }
+
+    /* Print Stylesheet for clean A4 White Paper Output */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #app-shell {
+        display: block !important;
+      }
+      #main-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        background: #FFFFFF !important;
+      }
+      .print-sheet {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        border: 1px solid #000000 !important;
+        box-shadow: none !important;
+        padding: 12px !important;
+      }
+      .print-sheet * {
+        color: #000000 !important;
+        border-color: #333333 !important;
+        background-color: transparent !important;
+      }
+      .print-sheet input, .print-sheet select, .print-sheet textarea {
+        border: none !important;
+        padding: 0 !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-gold selection:text-obsidian">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. LOGIN PORTAL VIEW                                                  -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1F1A0D] via-obsidian to-obsidian">
+    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-carbon rounded-2xl gold-border-glow overflow-hidden shadow-2xl">
+      
+      <!-- Left Branding Panel -->
+      <div class="lg:col-span-5 p-8 bg-gradient-to-b from-[#17140C] to-obsidian border-b lg:border-b-0 lg:border-r border-gold/20 flex flex-col justify-between">
+        <div>
+          <!-- Custom SVG SBV Metallic Gold Logo -->
+          <div class="flex items-center gap-3 mb-6">
+            <svg class="w-16 h-12" viewBox="0 0 180 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sbvGold" x1="0" y1="0" x2="180" y2="110" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF2A6"/>
+                  <stop offset="45%" stop-color="#D4AF37"/>
+                  <stop offset="100%" stop-color="#8A6212"/>
+                </linearGradient>
+              </defs>
+              <!-- Swoosh Arc -->
+              <path d="M55 24C98 4 156 12 166 44C170 57 161 73 145 83" stroke="url(#sbvGold)" stroke-width="5" stroke-linecap="round"/>
+              <path d="M22 92C56 108 112 104 140 84" stroke="url(#sbvGold)" stroke-width="4" stroke-linecap="round"/>
+              <!-- SBV Letters -->
+              <text x="14" y="72" fill="url(#sbvGold)" font-family="Arial Black, sans-serif" font-weight="900" font-size="52" letter-spacing="-2">SBV</text>
+            </svg>
+            <div>
+              <h1 class="font-display text-xl font-bold gold-gradient-text tracking-wider">SBV ENTERPRISES</h1>
+              <p class="text-[11px] text-gold/80 uppercase tracking-widest">Industrial & Workplace ERP</p>
+            </div>
+          </div>
+
+          <p class="text-xs text-gray-400 leading-relaxed mb-6">
+            Your Trusted Partner for Industrial Chemicals, Weighing Solutions, SS Fasteners, Housekeeping, Safety PPE, Manpower & Workplace Supplies.
+          </p>
+
+          <div class="space-y-2.5 text-xs text-gray-300 bg-obsidian/70 p-4 rounded-xl border border-gold/15">
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-building-shield text-gold mt-0.5"></i>
+              <div>
+                <span class="text-gray-400 block text-[10px] uppercase">GSTIN & Proprietor</span>
+                <span class="font-semibold text-gold-light">33QUYPS3022N1ZK</span> • Surendar Dhanasekaran
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-location-dot text-gold mt-0.5"></i>
+              <div>
+                <span class="text-gray-400 block text-[10px] uppercase">Registered Office</span>
+                Door No 84/1F & No. 379, Vandalur Walajabad Main Rd, Zion Nagar, Serapanancheri, Padappai - 601301
+              </div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <i class="fa-solid fa-phone text-gold mt-0.5"></i>
+              <div>+91 8015173026 / +91 8190943026</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-gold/15 flex items-center justify-between text-[11px] text-gray-500">
+          <span>ERP v2.6 • FY 2026-27</span>
+          <span class="text-gold"><i class="fa-solid fa-lock mr-1"></i>Audit Enabled</span>
+        </div>
+      </div>
+
+      <!-- Right Login Form Panel -->
+      <div class="lg:col-span-7 p-8 flex flex-col justify-center">
+        <div class="mb-6">
+          <span class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-gold/15 text-gold border border-gold/30 mb-2">
+            AUTHORIZED STAFF ACCESS ONLY
+          </span>
+          <h2 class="text-2xl font-bold text-white">Sign in to SBV ERP Portal</h2>
+          <p class="text-xs text-gray-400 mt-1">Enter your assigned User ID and Password to access the SBV Enterprises ERP Portal.</p>
+          <div class="mt-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-500/30 text-[11px] text-amber-200">
+            <i class="fa-solid fa-shield-halved mr-1 text-amber-400"></i>
+            Staff Copy: Login credentials, Print &amp; Excel permissions are managed by Admin.
+          </div>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-gold-light mb-1.5">User ID / Username</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gold/70">
+                <i class="fa-solid fa-user-tie"></i>
+              </span>
+              <input type="text" id="login-username" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your assigned User ID"
+                class="gold-input w-full pl-10 pr-4 py-2.5 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gold-light mb-1.5">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-gold/70">
+                <i class="fa-solid fa-key"></i>
+              </span>
+              <input type="password" id="login-password" required autocomplete="new-password" placeholder="Enter your ERP password"
+                class="gold-input w-full pl-10 pr-4 py-2.5 text-sm" />
+            </div>
+          </div>
+
+          <div id="login-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-500/30 px-3 py-2 rounded-lg">
+            Invalid User ID or Password. Please check credentials.
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl gold-gradient-bg text-obsidian font-bold text-sm tracking-wide shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-right-to-bracket"></i> ACCESS ERP WORKSPACE
+          </button>
+        </form>
+
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN ERP PORTAL SHELL                                              -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <aside id="sidebar" class="w-full lg:w-64 bg-carbon border-b lg:border-b-0 lg:border-r border-gold/20 flex flex-col justify-between shrink-0 no-print">
+      <div>
+        <!-- Sidebar Logo Header -->
+        <div class="p-4 border-b border-gold/20 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-11 h-8 shrink-0" viewBox="0 0 180 110" fill="none">
+              <defs>
+                <linearGradient id="sbvGoldSmall" x1="0" y1="0" x2="180" y2="110" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFF2A6"/>
+                  <stop offset="50%" stop-color="#D4AF37"/>
+                  <stop offset="100%" stop-color="#8A6212"/>
+                </linearGradient>
+              </defs>
+              <path d="M55 24C98 4 156 12 166 44C170 57 161 73 145 83" stroke="url(#sbvGoldSmall)" stroke-width="6" stroke-linecap="round"/>
+              <path d="M22 92C56 108 112 104 140 84" stroke="url(#sbvGoldSmall)" stroke-width="5" stroke-linecap="round"/>
+              <text x="14" y="72" fill="url(#sbvGoldSmall)" font-family="Arial Black, sans-serif" font-weight="900" font-size="52">SBV</text>
+            </svg>
+            <div>
+              <div class="font-display font-bold text-sm gold-gradient-text tracking-wide">SBV ENTERPRISES</div>
+              <div class="text-[10px] text-gray-400">GST: 33QUYPS3022N1ZK</div>
+            </div>
+          </div>
+          <button id="mobile-menu-btn" class="lg:hidden p-2 text-gold hover:bg-gold/10 rounded-lg">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav id="sidebar-nav" class="p-3 space-y-1 hidden lg:block">
+          <div class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/60">Core Operations</div>
+          <button onclick="navigateTo('dashboard')" data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-chart-pie w-4 text-center text-gold"></i> Executive Dashboard
+          </button>
+          <button onclick="navigateTo('quotation')" data-nav="quotation" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-file-signature w-4 text-center text-gold"></i> Create Quotation
+          </button>
+          <button onclick="navigateTo('po')" data-nav="po" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-cart-flatbed w-4 text-center text-gold"></i> Create Purchase Order
+          </button>
+          <button onclick="navigateTo('invoice')" data-nav="invoice" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-file-invoice-dollar w-4 text-center text-gold"></i> Create Tax Invoice
+          </button>
+
+          <div class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/60">Registers & Mandatory Logs</div>
+          <button onclick="navigateTo('logs')" data-nav="logs" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-clipboard-list w-4 text-center text-gold"></i> All Logs & Audit Trail
+          </button>
+
+          <div class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-gold/60">Master Databases</div>
+          <button onclick="navigateTo('customers')" data-nav="customers" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-building-user w-4 text-center text-gold"></i> Customer Master
+          </button>
+          <button onclick="navigateTo('suppliers')" data-nav="suppliers" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-truck-field w-4 text-center text-gold"></i> Supplier Master
+          </button>
+          <button onclick="navigateTo('items')" data-nav="items" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-300 hover:bg-gold/10 hover:text-gold-light transition">
+            <i class="fa-solid fa-boxes-stacked w-4 text-center text-gold"></i> Item Master & Stock
+          </button>
+
+          <div id="admin-section-label" class="hidden px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-400">Admin Security</div>
+          <button id="admin-nav-btn" onclick="navigateTo('admin_access')" data-nav="admin_access" class="hidden nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-amber-300 hover:bg-amber-500/15 border border-amber-500/30 transition">
+            <i class="fa-solid fa-user-shield w-4 text-center text-amber-400"></i> ID Access & Permissions
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Company Card -->
+      <div class="p-3 hidden lg:block">
+        <div class="p-3 rounded-xl bg-obsidian border border-gold/20 text-[11px]">
+          <div class="font-semibold text-gold-light mb-0.5">Padappai Head Office</div>
+          <div class="text-gray-400 leading-snug">Serapanancheri, Chennai - 601301</div>
+          <div class="text-gold mt-1.5 font-medium"><i class="fa-solid fa-headset mr-1"></i>8015173026</div>
+                  <button type="button" onclick="openMyPasswordModal()" class="mt-2.5 w-full py-2 rounded-lg bg-graphite hover:bg-gold/15 border border-gold/30 text-[11px] font-semibold text-gold-light cursor-pointer">
+            <i class="fa-solid fa-key mr-1 text-gold"></i> Change My Password
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE AREA -->
+    <div class="flex-1 flex flex-col min-w-0">
+      
+      <!-- PERSISTENT TOP ACTION TOOLBAR (Back, Save, Print, Excel Convert + User Profile) -->
+      <header class="sticky top-0 z-30 bg-carbon/95 backdrop-blur border-b border-gold/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        
+        <!-- Left Action Buttons: Back, Save, Print, Excel Convert -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="goBack()" title="Go Back to Previous Screen"
+            class="px-3.5 py-2 rounded-xl bg-graphite hover:bg-gold/20 text-gray-200 hover:text-gold-light border border-gold/25 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-arrow-left text-gold"></i> <span>Back</span>
+          </button>
+
+          <button onclick="triggerGlobalSave()" title="Save Current Record & Update Logs"
+            class="px-4 py-2 rounded-xl gold-gradient-bg text-obsidian hover:brightness-110 text-xs font-bold flex items-center gap-2 shadow-md transition cursor-pointer">
+            <i class="fa-solid fa-floppy-disk"></i> <span>Save</span>
+          </button>
+
+          <button id="btn-print" onclick="triggerPrint()" title="Print Active Document / View"
+            class="px-3.5 py-2 rounded-xl bg-graphite hover:bg-gold/20 text-gray-200 hover:text-gold-light border border-gold/25 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-print text-gold"></i> <span>Print</span>
+          </button>
+
+          <button id="btn-excel" onclick="triggerExcelConvert()" title="Convert & Download Current View / Register as Excel (.xlsx)"
+            class="px-3.5 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-file-excel text-emerald-400"></i> <span>Excel Convert</span>
+          </button>
+        </div>
+
+        <!-- Right Logged-in User Info & Logout -->
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <div class="text-xs font-bold text-gold-light flex items-center justify-end gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="header-user-name">User</span>
+            </div>
+            <div id="header-user-role" class="text-[10px] text-gray-400">Role</div>
+          </div>
+          <button onclick="logoutUser()" title="Logout from ERP"
+            class="px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-500/30 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-power-off"></i> <span class="hidden md:inline">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- DYNAMIC MAIN CONTENT VIEWPORT -->
+      <main id="main-content" class="flex-1 p-4 md:p-6 overflow-y-auto space-y-6">
+        <!-- Views rendered dynamically here -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC & PRE-LOADED SBV ENTERPRISES DATA        -->
+  <!-- ===================================================================== -->
+
+  <!-- SELF PASSWORD CHANGE MODAL -->
+  <div id="pw-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-md bg-carbon rounded-2xl gold-border-glow p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-gold/20 pb-3">
+        <h3 class="text-sm font-bold text-gold-light uppercase"><i class="fa-solid fa-key text-gold mr-2"></i>Change My Password</h3>
+        <button type="button" onclick="closeMyPasswordModal()" class="text-gray-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="changeOwnPassword(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Current Password</label>
+          <input type="password" id="curr-pw" required class="gold-input w-full px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">New Password (min 4 chars)</label>
+          <input type="password" id="new-pw" minlength="4" required class="gold-input w-full px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Confirm New Password</label>
+          <input type="password" id="conf-pw" minlength="4" required class="gold-input w-full px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMyPasswordModal()" class="px-4 py-2 rounded-xl bg-obsidian text-gray-300 border border-gold/20 text-xs cursor-pointer">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">Update Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. AUTHORIZED ERP USERS (6 TEAM MEMBERS)
+    // -----------------------------------------------------------------------
+    const ERP_USERS = [
+      { id: 'admin', name: 'Admin', password: 'admin123', role: 'Super Administrator', access: 'ALL', canDownload: true, canPrint: true, active: true },
+      { id: 'surender', name: 'Surender Dhanasekaran', password: 'sbv@2026', role: 'Proprietor / MD', access: 'ALL', canDownload: true, canPrint: true, active: true },
+      { id: 'deepak', name: 'Deepak', password: 'deepak123', role: 'Sales & Procurement Exec', access: 'OPS', canDownload: true, canPrint: true, active: true },
+      { id: 'kamal', name: 'Kamal', password: 'kamal123', role: 'Operations & Stores Exec', access: 'OPS', canDownload: false, canPrint: true, active: true },
+      { id: 'rahul', name: 'Rahul', password: 'rahul123', role: 'Accounts & Billing Exec', access: 'ACC', canDownload: true, canPrint: true, active: true },
+      { id: 'harikishnan', name: 'Harikishnan', password: 'hari123', role: 'Dispatch & QC Exec', access: 'OPS', canDownload: false, canPrint: false, active: true }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. INITIAL PRE-LOADED DATA (FROM SBV ENTERPRISES EXCEL & GST DOCS)
+    // -----------------------------------------------------------------------
+    const DEFAULT_DB = {
+      company: {
+        name: 'SBV ENTERPRISES',
+        proprietor: 'SURENDAR DHANASEKARAN',
+        address: 'Door No 84/1F & No. 379, Vandalur Walajabad Main Road, Zion Nagar, Serapanancheri, Padappai, Chennai, Kancheepuram, Tamil Nadu - 601301',
+        phone: '+91 8015173026, +91 8190943026',
+        email: 'sbventerprises2026@gmail.com',
+        gstin: '33QUYPS3022N1ZK',
+        state: 'Tamil Nadu (33)',
+        bank: 'Indian Bank / HDFC Bank • Current A/c • Padappai Branch'
+      },
+      customers: [
+        { id: 'CUST-001', name: 'Apex Manufacturing Pvt Ltd', contact: 'Ramesh K', phone: '9840123456', email: 'ramesh@apexmfg.com', address: 'Plot 12, Industrial Estate, Chennai - 600032', gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)', creditLimit: 500000 },
+        { id: 'CUST-002', name: 'Southern Heavy Engineering', contact: 'Priya S', phone: '9840987654', email: 'priya@southernengg.in', address: 'No. 45, SIPCOT, Hosur - 635126', gstin: '33AABCS5678F1Z2', state: 'Tamil Nadu (33)', creditLimit: 300000 },
+        { id: 'CUST-003', name: 'Kaveri Auto Components', contact: 'Vikram M', phone: '9900112233', email: 'vikram@kaveriauto.com', address: '89, Peenya Phase II, Bengaluru - 560058', gstin: '29AABCK9012G1Z9', state: 'Karnataka (29)', creditLimit: 750000 },
+        { id: 'CUST-004', name: 'Bharat Precision Tools', contact: 'Anitha R', phone: '9444556677', email: 'anitha@bharattools.co.in', address: '34, Ambattur Ind. Estate, Chennai - 600098', gstin: '33AABCB3456H1Z8', state: 'Tamil Nadu (33)', creditLimit: 250000 }
+      ],
+      suppliers: [
+        { id: 'SUP-001', name: 'Precision Alloys & Fasteners India', contact: 'Suresh Menon', phone: '9820112233', email: 'sales@precisionalloys.in', address: 'MIDC Chakan, Pune - 410501', gstin: '27AABCP1111A1Z1', terms: 'Net 30' },
+        { id: 'SUP-002', name: 'Chennai Industrial Bearings', contact: 'Karthik V', phone: '9841223344', email: 'orders@chennaibearings.com', address: '102, Broadway, Chennai - 600108', gstin: '33AABCC2222B1Z2', terms: 'Net 15' },
+        { id: 'SUP-003', name: 'Sri Murugan Electricals & Switchgear', contact: 'Murugan S', phone: '9443334455', email: 'muruganelec@gmail.com', address: '55, Peelamedu, Coimbatore - 641004', gstin: '33AABCS3333C1Z3', terms: 'Advance' },
+        { id: 'SUP-004', name: 'Kanchipuram Hydraulics & Seals', contact: 'Dinesh B', phone: '9790445566', email: 'info@kanchihydraulics.in', address: '18, Sriperumbudur Highway, Kanchipuram - 602105', gstin: '33AABCK4444D1Z4', terms: 'Net 30' }
+      ],
+      items: [
+        { code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', category: 'Fasteners', hsn: '7318', unit: 'Nos', buyRate: 28, sellRate: 42, gst: 18, reorder: 500, opening: 1200, inward: 800, outward: 1100 },
+        { code: 'ITEM-002', name: 'Industrial Ball Bearing 6205-2RS', category: 'Bearings', hsn: '8482', unit: 'Nos', buyRate: 180, sellRate: 265, gst: 18, reorder: 100, opening: 300, inward: 200, outward: 340 },
+        { code: 'ITEM-003', name: '3-Phase AC Contactor 32A 230V', category: 'Electrical', hsn: '8536', unit: 'Nos', buyRate: 850, sellRate: 1220, gst: 18, reorder: 25, opening: 60, inward: 40, outward: 55 },
+        { code: 'ITEM-004', name: 'Hydraulic Hose Pipe 1/2" R2AT (Per Mtr)', category: 'Hydraulics', hsn: '4009', unit: 'Mtr', buyRate: 310, sellRate: 450, gst: 18, reorder: 100, opening: 250, inward: 150, outward: 210 },
+        { code: 'ITEM-005', name: 'Nitrile O-Ring Seal Kit (Assorted)', category: 'Seals', hsn: '4016', unit: 'Box', buyRate: 420, sellRate: 640, gst: 18, reorder: 20, opening: 50, inward: 30, outward: 42 },
+        { code: 'ITEM-006', name: 'MS Bright Bar 25mm Dia (Per Kg)', category: 'Raw Material', hsn: '7215', unit: 'Kg', buyRate: 68, sellRate: 92, gst: 18, reorder: 1000, opening: 2500, inward: 1500, outward: 2800 },
+        { code: 'ITEM-007', name: 'Heavy Duty Chain Pulley Block 2 Ton', category: 'Material Handling', hsn: '8425', unit: 'Nos', buyRate: 4200, sellRate: 5800, gst: 18, reorder: 5, opening: 12, inward: 8, outward: 11 },
+        { code: 'ITEM-008', name: 'Safety Helmet ISI Marked (Yellow)', category: 'Safety PPE', hsn: '6506', unit: 'Nos', buyRate: 110, sellRate: 175, gst: 18, reorder: 100, opening: 200, inward: 150, outward: 230 },
+        { code: 'ITEM-009', name: 'CNC Carbide Insert TNMG160408', category: 'Cutting Tools', hsn: '8209', unit: 'Pkt', buyRate: 1450, sellRate: 2100, gst: 18, reorder: 30, opening: 80, inward: 60, outward: 75 },
+        { code: 'ITEM-010', name: 'Annual Preventive Maintenance Service', category: 'Services', hsn: '9987', unit: 'Job', buyRate: 0, sellRate: 15000, gst: 18, reorder: 0, opening: 0, inward: 0, outward: 0 }
+      ],
+      quotations: [
+        {
+          no: 'QT/2026-27/001', date: '2026-04-02', validUntil: '2026-05-02',
+          customerId: 'CUST-001', customerName: 'Apex Manufacturing Pvt Ltd', gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 500, rate: 42, disc: 0, gst: 18 },
+            { code: 'ITEM-002', name: 'Industrial Ball Bearing 6205-2RS', hsn: '8482', unit: 'Nos', qty: 100, rate: 265, disc: 0, gst: 18 }
+          ],
+          taxable: 47500, cgst: 4275, sgst: 4275, igst: 0, total: 56050, status: 'Converted', createdBy: 'Surender Dhanasekaran'
+        },
+        {
+          no: 'QT/2026-27/002', date: '2026-04-05', validUntil: '2026-05-05',
+          customerId: 'CUST-002', customerName: 'Southern Heavy Engineering', gstin: '33AABCS5678F1Z2', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-007', name: 'Heavy Duty Chain Pulley Block 2 Ton', hsn: '8425', unit: 'Nos', qty: 20, rate: 5800, disc: 0, gst: 18 }
+          ],
+          taxable: 116000, cgst: 10440, sgst: 10440, igst: 0, total: 136880, status: 'Converted', createdBy: 'Deepak'
+        },
+        {
+          no: 'QT/2026-27/003', date: '2026-04-10', validUntil: '2026-05-10',
+          customerId: 'CUST-003', customerName: 'Kaveri Auto Components', gstin: '29AABCK9012G1Z9', state: 'Karnataka (29)',
+          items: [
+            { code: 'ITEM-009', name: 'CNC Carbide Insert TNMG160408', hsn: '8209', unit: 'Pkt', qty: 100, rate: 2100, disc: 0, gst: 18 }
+          ],
+          taxable: 210000, cgst: 0, sgst: 0, igst: 37800, total: 247800, status: 'Converted', createdBy: 'Deepak'
+        },
+        {
+          no: 'QT/2026-27/004', date: '2026-04-14', validUntil: '2026-05-14',
+          customerId: 'CUST-004', customerName: 'Bharat Precision Tools', gstin: '33AABCB3456H1Z8', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-008', name: 'Safety Helmet ISI Marked (Yellow)', hsn: '6506', unit: 'Nos', qty: 200, rate: 175, disc: 0, gst: 18 }
+          ],
+          taxable: 35000, cgst: 3150, sgst: 3150, igst: 0, total: 41300, status: 'Pending', createdBy: 'Kamal'
+        },
+        {
+          no: 'QT/2026-27/005', date: '2026-04-18', validUntil: '2026-05-18',
+          customerId: 'CUST-001', customerName: 'Apex Manufacturing Pvt Ltd', gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-010', name: 'Annual Preventive Maintenance Service', hsn: '9987', unit: 'Job', qty: 6, rate: 15000, disc: 0, gst: 18 }
+          ],
+          taxable: 90000, cgst: 8100, sgst: 8100, igst: 0, total: 106200, status: 'Approved', createdBy: 'Surender Dhanasekaran'
+        }
+      ],
+      pos: [
+        {
+          no: 'PO/2026-27/001', date: '2026-04-03', deliveryDate: '2026-04-10',
+          supplierId: 'SUP-001', supplierName: 'Precision Alloys & Fasteners India', gstin: '27AABCP1111A1Z1',
+          items: [
+            { code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 1000, rate: 28, gst: 18 },
+            { code: 'ITEM-006', name: 'MS Bright Bar 25mm Dia (Per Kg)', hsn: '7215', unit: 'Kg', qty: 750, rate: 68, gst: 18 }
+          ],
+          taxable: 79000, gstAmt: 14220, total: 93220, status: 'Completed', createdBy: 'Kamal'
+        },
+        {
+          no: 'PO/2026-27/002', date: '2026-04-07', deliveryDate: '2026-04-15',
+          supplierId: 'SUP-002', supplierName: 'Chennai Industrial Bearings', gstin: '33AABCC2222B1Z2',
+          items: [
+            { code: 'ITEM-002', name: 'Industrial Ball Bearing 6205-2RS', hsn: '8482', unit: 'Nos', qty: 250, rate: 180, gst: 18 }
+          ],
+          taxable: 45000, gstAmt: 8100, total: 53100, status: 'Completed', createdBy: 'Deepak'
+        },
+        {
+          no: 'PO/2026-27/003', date: '2026-04-12', deliveryDate: '2026-04-22',
+          supplierId: 'SUP-003', supplierName: 'Sri Murugan Electricals & Switchgear', gstin: '33AABCS3333C1Z3',
+          items: [
+            { code: 'ITEM-003', name: '3-Phase AC Contactor 32A 230V', hsn: '8536', unit: 'Nos', qty: 80, rate: 850, gst: 18 }
+          ],
+          taxable: 68000, gstAmt: 12240, total: 80240, status: 'Partial', createdBy: 'Admin'
+        }
+      ],
+      invoices: [
+        {
+          no: 'INV/2026-27/001', date: '2026-04-04', refPo: 'AMPL/PO/102',
+          customerId: 'CUST-001', customerName: 'Apex Manufacturing Pvt Ltd', gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 500, rate: 42, disc: 0, gst: 18 },
+            { code: 'ITEM-002', name: 'Industrial Ball Bearing 6205-2RS', hsn: '8482', unit: 'Nos', qty: 100, rate: 265, disc: 0, gst: 18 }
+          ],
+          taxable: 47500, cgst: 4275, sgst: 4275, igst: 0, total: 56050, paymentStatus: 'Paid', createdBy: 'Rahul'
+        },
+        {
+          no: 'INV/2026-27/002', date: '2026-04-08', refPo: 'SHE/PO/554',
+          customerId: 'CUST-002', customerName: 'Southern Heavy Engineering', gstin: '33AABCS5678F1Z2', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-007', name: 'Heavy Duty Chain Pulley Block 2 Ton', hsn: '8425', unit: 'Nos', qty: 20, rate: 5800, disc: 0, gst: 18 }
+          ],
+          taxable: 116000, cgst: 10440, sgst: 10440, igst: 0, total: 136880, paymentStatus: 'Paid', createdBy: 'Rahul'
+        },
+        {
+          no: 'INV/2026-27/003', date: '2026-04-12', refPo: 'KAC/PO/889',
+          customerId: 'CUST-003', customerName: 'Kaveri Auto Components', gstin: '29AABCK9012G1Z9', state: 'Karnataka (29)',
+          items: [
+            { code: 'ITEM-009', name: 'CNC Carbide Insert TNMG160408', hsn: '8209', unit: 'Pkt', qty: 100, rate: 2100, disc: 0, gst: 18 }
+          ],
+          taxable: 210000, cgst: 0, sgst: 0, igst: 37800, total: 247800, paymentStatus: 'Pending', createdBy: 'Surender Dhanasekaran'
+        },
+        {
+          no: 'INV/2026-27/004', date: '2026-04-15', refPo: 'AMPL/PO/119',
+          customerId: 'CUST-001', customerName: 'Apex Manufacturing Pvt Ltd', gstin: '33AABCA1234E1Z5', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-006', name: 'MS Bright Bar 25mm Dia (Per Kg)', hsn: '7215', unit: 'Kg', qty: 700, rate: 92, disc: 0, gst: 18 }
+          ],
+          taxable: 64400, cgst: 5796, sgst: 5796, igst: 0, total: 75992, paymentStatus: 'Paid', createdBy: 'Rahul'
+        },
+        {
+          no: 'INV/2026-27/005', date: '2026-04-18', refPo: 'BPT/PO/041',
+          customerId: 'CUST-004', customerName: 'Bharat Precision Tools', gstin: '33AABCB3456H1Z8', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-004', name: 'Hydraulic Hose Pipe 1/2" R2AT (Per Mtr)', hsn: '4009', unit: 'Mtr', qty: 64, rate: 450, disc: 0, gst: 18 }
+          ],
+          taxable: 28800, cgst: 2592, sgst: 2592, igst: 0, total: 33984, paymentStatus: 'Overdue', createdBy: 'Harikishnan'
+        },
+        {
+          no: 'INV/2026-27/006', date: '2026-04-20', refPo: 'SHE/PO/590',
+          customerId: 'CUST-002', customerName: 'Southern Heavy Engineering', gstin: '33AABCS5678F1Z2', state: 'Tamil Nadu (33)',
+          items: [
+            { code: 'ITEM-010', name: 'Annual Preventive Maintenance Service', hsn: '9987', unit: 'Job', qty: 10, rate: 15000, disc: 0, gst: 18 }
+          ],
+          taxable: 150000, cgst: 13500, sgst: 13500, igst: 0, total: 177000, paymentStatus: 'Partial', createdBy: 'Surender Dhanasekaran'
+        }
+      ],
+      auditLogs: [
+        { timestamp: '2026-04-20 10:15:00', user: 'Surender Dhanasekaran', action: 'Created Tax Invoice', ref: 'INV/2026-27/006', details: 'Southern Heavy Engineering — ₹1,77,000.00' },
+        { timestamp: '2026-04-18 16:40:12', user: 'Harikishnan', action: 'Created Tax Invoice', ref: 'INV/2026-27/005', details: 'Bharat Precision Tools — ₹33,984.00' },
+        { timestamp: '2026-04-15 11:20:05', user: 'Rahul', action: 'Marked Invoice Paid', ref: 'INV/2026-27/004', details: 'Apex Manufacturing Pvt Ltd — ₹75,992.00' },
+        { timestamp: '2026-04-12 14:05:33', user: 'Deepak', action: 'Converted QT to Invoice', ref: 'INV/2026-27/003', details: 'Kaveri Auto Components (IGST 18%) — ₹2,47,800.00' },
+        { timestamp: '2026-04-03 09:30:00', user: 'Kamal', action: 'Issued Purchase Order', ref: 'PO/2026-27/001', details: 'Precision Alloys & Fasteners India — ₹93,220.00' }
+      ]
+    };
+
+    // -----------------------------------------------------------------------
+    // 3. STATE MANAGEMENT & STORAGE
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'SBV_ENTERPRISES_ERP_DB_V5';
+    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DB));
+    if (!Array.isArray(db.users) || !db.users.length) {
+      db.users = JSON.parse(JSON.stringify(ERP_USERS));
+    }
+    let currentUser = null;
+    let currentView = 'dashboard';
+    let navHistory = [];
+    let activeLogTab = 'quotations';
+
+    // Working Form States
+    let qtLines = [];
+    let poLines = [];
+    let invLines = [];
+
+    function saveDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function addAuditLog(action, ref, details) {
+      const now = new Date();
+      const ts = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0') + ' ' +
+        String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0') + ':' +
+        String(now.getSeconds()).padStart(2, '0');
+
+      db.auditLogs.unshift({
+        timestamp: ts,
+        user: currentUser ? currentUser.name : 'System',
+        action,
+        ref,
+        details
+      });
+      saveDB();
+    }
+
+    function showToast(msg, type = 'gold') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-950 border-red-500 text-red-200'
+        : type === 'success'
+        ? 'bg-emerald-950 border-emerald-500 text-emerald-200'
+        : 'bg-carbon border-gold text-gold-light';
+
+      toast.className = `px-4 py-3 rounded-xl border shadow-2xl text-xs font-semibold flex items-center gap-2.5 transform transition-all duration-300 ${colors}`;
+      toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${msg}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function addDaysISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function nextDocNumber(prefix, list) {
+      const nextNum = (list.length + 1).toString().padStart(3, '0');
+      return `${prefix}/2026-27/${nextNum}`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. LOGIN & AUTHENTICATION
+    // -----------------------------------------------------------------------
+    function initLoginButtons() {}
+
+    function applyToolbarPermissions() {
+      if (!currentUser) return;
+      const printBtn = document.getElementById('btn-print');
+      const excelBtn = document.getElementById('btn-excel');
+      if (printBtn) {
+        const ok = currentUser.canPrint !== false;
+        printBtn.classList.toggle('opacity-40', !ok);
+        printBtn.title = ok ? 'Print Active Document / View' : 'Print access disabled by Admin';
+      }
+      if (excelBtn) {
+        const ok = currentUser.canDownload !== false;
+        excelBtn.classList.toggle('opacity-40', !ok);
+        excelBtn.title = ok ? 'Convert & Download Current View / Register as Excel (.xlsx)' : 'Download access disabled by Admin';
+      }
+      const isAdmin = currentUser.id === 'admin';
+      const lbl = document.getElementById('admin-section-label');
+      const nav = document.getElementById('admin-nav-btn');
+      if (lbl) lbl.classList.toggle('hidden', !isAdmin);
+      if (nav) nav.classList.toggle('hidden', !isAdmin);
+    }
+
+    function openMyPasswordModal() { document.getElementById('pw-modal').classList.remove('hidden'); }
+    function closeMyPasswordModal() { document.getElementById('pw-modal').classList.add('hidden'); }
+    function changeOwnPassword(e) {
+      e.preventDefault();
+      const curr = document.getElementById('curr-pw').value;
+      const next = document.getElementById('new-pw').value.trim();
+      const conf = document.getElementById('conf-pw').value.trim();
+      if (curr !== currentUser.password) return showToast('Current password incorrect!', 'error');
+      if (next !== conf) return showToast('New passwords do not match!', 'error');
+      currentUser.password = next;
+      const u = db.users.find(x => x.id === currentUser.id);
+      if (u) u.password = next;
+      saveDB();
+      addAuditLog('Password Changed', currentUser.id.toUpperCase(), 'User updated own password');
+      closeMyPasswordModal();
+      showToast('Password updated!', 'success');
+    }
+
+    function quickFillLogin(id, pass) {
+      document.getElementById('login-username').value = id;
+      document.getElementById('login-password').value = pass;
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const rawId = document.getElementById('login-username').value.trim().toLowerCase();
+      const rawPass = document.getElementById('login-password').value.trim();
+
+      const errEl = document.getElementById('login-error');
+      const matched = db.users.find(u => u.id.toLowerCase() === rawId || u.name.toLowerCase() === rawId);
+      if (!matched) {
+        errEl.textContent = 'Invalid User ID or Password. Please check credentials.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (matched.active === false) {
+        errEl.textContent = 'This User ID is deactivated by Admin.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (matched.password !== rawPass) {
+        errEl.textContent = 'Invalid User ID or Password. Please check credentials.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      currentUser = matched;
+      errEl.classList.add('hidden');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      document.getElementById('header-user-name').textContent = matched.name;
+      document.getElementById('header-user-role').textContent = `${matched.role} • ${matched.access}`;
+      applyToolbarPermissions();
+
+      addAuditLog('User Login', matched.id.toUpperCase(), `Logged into SBV ERP Portal (${matched.role})`);
+      showToast(`Welcome back, ${matched.name}!`, 'success');
+      navigateTo('dashboard', false);
+    });
+
+    function logoutUser() {
+      if (currentUser) {
+        addAuditLog('User Logout', currentUser.id.toUpperCase(), 'Ended ERP session');
+      }
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    }
+
+    // Mobile Sidebar Toggle
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('sidebar-nav').classList.toggle('hidden');
+    });
+
+    // -----------------------------------------------------------------------
+    // 5. NAVIGATION & TOP TOOLBAR ACTIONS (Back, Save, Print, Excel Convert)
+    // -----------------------------------------------------------------------
+    function navigateTo(view, pushHistory = true) {
+      if (pushHistory && currentView && currentView !== view) {
+        navHistory.push(currentView);
+      }
+      currentView = view;
+
+      // Update active nav highlight
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        if (btn.dataset.nav === view) {
+          btn.classList.add('bg-gold/20', 'text-gold-light', 'border', 'border-gold/40');
+        } else {
+          btn.classList.remove('bg-gold/20', 'text-gold-light', 'border', 'border-gold/40');
+        }
+      });
+
+      // Auto-hide mobile nav
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar-nav').classList.add('hidden');
+      }
+
+      const main = document.getElementById('main-content');
+      switch (view) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'quotation': renderQuotationForm(main); break;
+        case 'po': renderPOForm(main); break;
+        case 'invoice': renderInvoiceForm(main); break;
+        case 'logs': renderLogsView(main); break;
+        case 'customers': renderCustomersView(main); break;
+        case 'suppliers': renderSuppliersView(main); break;
+        case 'items': renderItemsView(main); break;
+        case 'admin_access':
+          if (!currentUser || currentUser.id !== 'admin') {
+            showToast('Only Admin ID can access ID Access & Permissions!', 'error');
+            renderDashboard(main);
+          } else {
+            renderAdminAccessView(main);
+          }
+          break;
+        default: renderDashboard(main);
+      }
+    }
+
+    function goBack() {
+      if (navHistory.length > 0) {
+        const prev = navHistory.pop();
+        navigateTo(prev, false);
+        showToast(`Returned to ${prev.toUpperCase()}`);
+      } else if (currentView !== 'dashboard') {
+        navigateTo('dashboard', false);
+      } else {
+        showToast('Already at Executive Dashboard');
+      }
+    }
+
+    function triggerGlobalSave() {
+      if (currentView === 'quotation') {
+        saveQuotation();
+      } else if (currentView === 'po') {
+        savePO();
+      } else if (currentView === 'invoice') {
+        saveInvoice();
+      } else {
+        saveDB();
+        addAuditLog('Manual State Save', currentView.toUpperCase(), 'Synchronized local ERP database');
+        showToast('All ERP data & logs saved securely!', 'success');
+      }
+    }
+
+    function triggerPrint() {
+      if (currentUser && currentUser.canPrint === false) {
+        addAuditLog('Print Blocked', currentUser.id.toUpperCase(), `Blocked print on ${currentView}`);
+        showToast('Print access denied by Admin!', 'error');
+        return;
+      }
+      addAuditLog('Print Triggered', currentView.toUpperCase(), `Printed ${currentView} document/report`);
+      window.print();
+    }
+
+    function triggerExcelConvert() {
+      if (currentUser && currentUser.canDownload === false) {
+        addAuditLog('Download Blocked', currentUser.id.toUpperCase(), `Blocked Excel export on ${currentView}`);
+        showToast('Download / Excel access denied by Admin!', 'error');
+        return;
+      }
+      try {
+        const wb = XLSX.utils.book_new();
+        let fileName = `SBV_Enterprises_${currentView}_${todayISO()}.xlsx`;
+
+        if (currentView === 'quotation') {
+          const rows = qtLines.map((l, i) => ({
+            'S.No': i + 1,
+            'Item Code': l.code,
+            'Description': l.name,
+            'HSN/SAC': l.hsn,
+            'Unit': l.unit,
+            'Qty': l.qty,
+            'Rate (INR)': l.rate,
+            'Discount %': l.disc,
+            'GST %': l.gst,
+            'Taxable Value': (l.qty * l.rate * (1 - l.disc / 100)).toFixed(2)
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]);
+          XLSX.utils.book_append_sheet(wb, ws, 'Quotation_Draft');
+        } else if (currentView === 'po') {
+          const rows = poLines.map((l, i) => ({
+            'S.No': i + 1,
+            'Item Code': l.code,
+            'Description': l.name,
+            'HSN/SAC': l.hsn,
+            'Unit': l.unit,
+            'Qty': l.qty,
+            'Buy Rate (INR)': l.rate,
+            'GST %': l.gst,
+            'Taxable Value': (l.qty * l.rate).toFixed(2)
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]);
+          XLSX.utils.book_append_sheet(wb, ws, 'PO_Draft');
+        } else if (currentView === 'invoice') {
+          const rows = invLines.map((l, i) => ({
+            'S.No': i + 1,
+            'Item Code': l.code,
+            'Description': l.name,
+            'HSN/SAC': l.hsn,
+            'Unit': l.unit,
+            'Qty': l.qty,
+            'Rate (INR)': l.rate,
+            'Discount %': l.disc,
+            'GST %': l.gst,
+            'Taxable Value': (l.qty * l.rate * (1 - l.disc / 100)).toFixed(2)
+          }));
+          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]);
+          XLSX.utils.book_append_sheet(wb, ws, 'Tax_Invoice_Draft');
+        } else {
+          // Export Full Multi-Sheet ERP Workbook!
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.quotations.map(q => ({
+            'Quotation No': q.no, 'Date': q.date, 'Valid Until': q.validUntil, 'Customer ID': q.customerId,
+            'Customer Name': q.customerName, 'GSTIN': q.gstin, 'Taxable': q.taxable, 'CGST': q.cgst,
+            'SGST': q.sgst, 'IGST': q.igst, 'Grand Total': q.total, 'Status': q.status, 'Created By': q.createdBy
+          }))), 'Quotation_Log');
+
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.pos.map(p => ({
+            'PO No': p.no, 'Date': p.date, 'Delivery Date': p.deliveryDate, 'Supplier ID': p.supplierId,
+            'Supplier Name': p.supplierName, 'Taxable': p.taxable, 'GST': p.gstAmt, 'Total PO': p.total,
+            'Status': p.status, 'Created By': p.createdBy
+          }))), 'PO_Log');
+
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.invoices.map(inv => ({
+            'Invoice No': inv.no, 'Date': inv.date, 'Ref PO': inv.refPo, 'Customer ID': inv.customerId,
+            'Customer Name': inv.customerName, 'GSTIN': inv.gstin, 'Taxable': inv.taxable,
+            'CGST': inv.cgst, 'SGST': inv.sgst, 'IGST': inv.igst, 'Invoice Total': inv.total,
+            'Payment Status': inv.paymentStatus, 'Created By': inv.createdBy
+          }))), 'Invoice_Log');
+
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.items.map(it => ({
+            'Item Code': it.code, 'Item Name': it.name, 'Category': it.category, 'HSN': it.hsn,
+            'Unit': it.unit, 'Buy Rate': it.buyRate, 'Sell Rate': it.sellRate, 'GST %': it.gst,
+            'Current Stock': it.opening + it.inward - it.outward
+          }))), 'Item_Stock_Master');
+
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.auditLogs), 'Audit_Trail_Log');
+          fileName = `SBV_Enterprises_Full_ERP_Registers_${todayISO()}.xlsx`;
+        }
+
+        XLSX.writeFile(wb, fileName);
+        addAuditLog('Excel Export (.xlsx)', fileName, `Converted & exported ${currentView} data to Excel`);
+        showToast(`Excel file "${fileName}" downloaded!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Excel export failed. Please try again.', 'error');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. EXECUTIVE DASHBOARD VIEW
+    // -----------------------------------------------------------------------
+    function renderDashboard(container) {
+      const totalQtVal = db.quotations.reduce((s, q) => s + q.total, 0);
+      const totalPoVal = db.pos.reduce((s, p) => s + p.total, 0);
+      const totalInvVal = db.invoices.reduce((s, i) => s + i.total, 0);
+      const totalGst = db.invoices.reduce((s, i) => s + i.cgst + i.sgst + i.igst, 0);
+      const paidVal = db.invoices.filter(i => i.paymentStatus === 'Paid').reduce((s, i) => s + i.total, 0);
+      const pendingVal = totalInvVal - paidVal;
+      const convertedQts = db.quotations.filter(q => q.status === 'Converted').length;
+      const convRatio = db.quotations.length ? Math.round((convertedQts / db.quotations.length) * 100) : 0;
+
+      container.innerHTML = `
+        <!-- Banner Header -->
+        <div class="p-6 rounded-2xl bg-gradient-to-r from-[#1A150B] via-carbon to-carbon gold-border-glow flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 text-xs text-gold font-semibold uppercase tracking-widest mb-1">
+              <i class="fa-solid fa-crown"></i> SBV ENTERPRISES • EXECUTIVE COMMAND CENTER
+            </div>
+            <h1 class="text-2xl md:text-3xl font-display font-bold text-white">Business & ERP Performance</h1>
+            <p class="text-xs text-gray-400 mt-1">
+              Prop: <span class="text-gold-light font-medium">Surendar Dhanasekaran</span> • GSTIN: <span class="text-gold-light font-mono">33QUYPS3022N1ZK</span> • Padappai, Chennai
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 no-print">
+            <button onclick="navigateTo('quotation')" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> New Quotation
+            </button>
+            <button onclick="navigateTo('po')" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> New PO
+            </button>
+            <button onclick="navigateTo('invoice')" class="px-3.5 py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> New Tax Invoice
+            </button>
+          </div>
+        </div>
+
+        <!-- 8 KPI METRIC CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Total Tax Invoices Value</span>
+              <span class="p-2 rounded-lg bg-gold/15 text-gold"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            </div>
+            <div class="text-2xl font-bold gold-gradient-text">${formatINR(totalInvVal)}</div>
+            <div class="text-[11px] text-gray-400 mt-1">${db.invoices.length} Invoices Generated</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Total Quotations Value</span>
+              <span class="p-2 rounded-lg bg-gold/15 text-gold"><i class="fa-solid fa-file-signature"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-white">${formatINR(totalQtVal)}</div>
+            <div class="text-[11px] text-emerald-400 mt-1">${convRatio}% Quote-to-Invoice Conversion</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Total Purchase Orders</span>
+              <span class="p-2 rounded-lg bg-gold/15 text-gold"><i class="fa-solid fa-cart-shopping"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-white">${formatINR(totalPoVal)}</div>
+            <div class="text-[11px] text-gray-400 mt-1">${db.pos.length} Supplier POs Issued</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Total GST Collected</span>
+              <span class="p-2 rounded-lg bg-gold/15 text-gold"><i class="fa-solid fa-landmark"></i></span>
+            </div>
+            <div class="text-2xl font-bold text-gold-light">${formatINR(totalGst)}</div>
+            <div class="text-[11px] text-gray-400 mt-1">CGST + SGST + IGST Liability</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon border border-emerald-500/25">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Paid Invoices Realized</span>
+              <span class="p-2 rounded-lg bg-emerald-500/15 text-emerald-400"><i class="fa-solid fa-circle-check"></i></span>
+            </div>
+            <div class="text-xl font-bold text-emerald-400">${formatINR(paidVal)}</div>
+            <div class="text-[11px] text-gray-400 mt-1">Cleared Customer Payments</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon border border-amber-500/25">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Pending / Overdue Receivables</span>
+              <span class="p-2 rounded-lg bg-amber-500/15 text-amber-400"><i class="fa-solid fa-clock"></i></span>
+            </div>
+            <div class="text-xl font-bold text-amber-400">${formatINR(pendingVal)}</div>
+            <div class="text-[11px] text-gray-400 mt-1">Awaiting Collection</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Active Customers & Suppliers</span>
+              <span class="p-2 rounded-lg bg-gold/15 text-gold"><i class="fa-solid fa-handshake"></i></span>
+            </div>
+            <div class="text-xl font-bold text-white">${db.customers.length} Clients / ${db.suppliers.length} Vendors</div>
+            <div class="text-[11px] text-gray-400 mt-1">Verified GST Master Records</div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between text-xs text-gray-400 mb-2">
+              <span>Catalog SKUs & Audit Logs</span>
+              <span class="p-2 rounded-lg bg-gold/15 text-gold"><i class="fa-solid fa-shield-halved"></i></span>
+            </div>
+            <div class="text-xl font-bold text-white">${db.items.length} Items / ${db.auditLogs.length} Logs</div>
+            <div class="text-[11px] text-gold mt-1">100% User Activity Tracked</div>
+          </div>
+        </div>
+
+        <!-- TWO COLUMN LOWER SECTION: RECENT INVOICES & MANDATORY AUDIT LOG -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          
+          <!-- Recent Tax Invoices -->
+          <div class="xl:col-span-7 p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-bold text-gold-light uppercase tracking-wider">
+                <i class="fa-solid fa-file-invoice mr-1.5 text-gold"></i> Recent Tax Invoices
+              </h2>
+              <button onclick="activeLogTab='invoices'; navigateTo('logs')" class="text-xs text-gold hover:underline cursor-pointer">View All →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-gold/20 text-gold/80">
+                    <th class="py-2.5 px-2">Invoice No</th>
+                    <th class="py-2.5 px-2">Customer</th>
+                    <th class="py-2.5 px-2">Total</th>
+                    <th class="py-2.5 px-2">Status</th>
+                    <th class="py-2.5 px-2">By</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-800/80">
+                  ${db.invoices.slice().reverse().slice(0, 5).map(inv => `
+                    <tr class="hover:bg-gold/5">
+                      <td class="py-2.5 px-2 font-mono font-semibold text-gold-light">${inv.no}</td>
+                      <td class="py-2.5 px-2 text-gray-200">${inv.customerName}</td>
+                      <td class="py-2.5 px-2 font-semibold text-white">${formatINR(inv.total)}</td>
+                      <td class="py-2.5 px-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          inv.paymentStatus === 'Paid' ? 'bg-emerald-500/20 text-emerald-300' :
+                          inv.paymentStatus === 'Overdue' ? 'bg-red-500/20 text-red-300' :
+                          'bg-amber-500/20 text-amber-300'
+                        }">${inv.paymentStatus}</span>
+                      </td>
+                      <td class="py-2.5 px-2 text-gray-400 text-[11px]">${inv.createdBy}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mandatory System Audit Trail -->
+          <div class="xl:col-span-5 p-5 rounded-2xl bg-carbon gold-border-glow">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-bold text-gold-light uppercase tracking-wider">
+                <i class="fa-solid fa-clock-rotate-left mr-1.5 text-gold"></i> Mandatory Activity Log
+              </h2>
+              <button onclick="activeLogTab='audit'; navigateTo('logs')" class="text-xs text-gold hover:underline cursor-pointer">Full Audit →</button>
+            </div>
+            <div class="space-y-3 max-h-72 overflow-y-auto pr-1">
+              ${db.auditLogs.slice(0, 8).map(log => `
+                <div class="p-3 rounded-xl bg-obsidian border border-gold/15 text-xs">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-gold-light">${log.action} <span class="font-mono text-gold">[${log.ref}]</span></span>
+                    <span class="text-[10px] text-gray-500">${log.timestamp}</span>
+                  </div>
+                  <div class="text-gray-300 text-[11px]">${log.details}</div>
+                  <div class="text-[10px] text-gold/80 mt-1"><i class="fa-solid fa-user-check mr-1"></i>By: ${log.user}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+        </div>
+      `;
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. CREATE QUOTATION (WITH CUSTOMER CODE & ITEM CODE AUTO-PICK)
+    // -----------------------------------------------------------------------
+    function renderQuotationForm(container) {
+      const nextQtNo = nextDocNumber('QT', db.quotations);
+      if (qtLines.length === 0) {
+        qtLines = [{ code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 100, rate: 42, disc: 0, gst: 18 }];
+      }
+
+      container.innerHTML = `
+        <div class="print-sheet p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <!-- Document Letterhead -->
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gold/30 pb-4 gap-4">
+            <div>
+              <div class="text-xs font-bold text-gold uppercase tracking-widest">SBV ENTERPRISES • GSTIN: 33QUYPS3022N1ZK</div>
+              <h1 class="text-2xl font-display font-bold text-white mt-0.5">SALES QUOTATION</h1>
+              <p class="text-[11px] text-gray-400">Door No 84/1F & No. 379, Zion Nagar, Serapanancheri, Padappai - 601301</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full md:w-auto">
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Quotation No</label>
+                <input type="text" id="qt-no" value="${nextQtNo}" class="gold-input w-full px-2.5 py-1.5 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Quote Date</label>
+                <input type="date" id="qt-date" value="${todayISO()}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Valid Until</label>
+                <input type="date" id="qt-valid" value="${addDaysISO(30)}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Status</label>
+                <select id="qt-status" class="gold-input w-full px-2.5 py-1.5 text-xs">
+                  <option value="Pending">Pending</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Converted">Converted</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- CUSTOMER CODE AUTO-PICK SECTION -->
+          <div class="p-4 rounded-xl bg-obsidian border border-gold/25">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-wand-magic-sparkles text-gold mr-1.5"></i>Customer Code Auto-Pick</span>
+              <span class="text-[11px] text-gray-400">Select Customer Code to auto-fill GSTIN, Address & State Tax Rules</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] text-gold mb-1">Select Customer Code *</label>
+                <select id="qt-cust-code" onchange="autoPickCustomer('qt')" class="gold-input w-full px-3 py-2 text-xs font-bold text-gold-light">
+                  <option value="">-- Choose Customer ID --</option>
+                  ${db.customers.map(c => `<option value="${c.id}">${c.id} — ${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Customer / Company Name</label>
+                <input type="text" id="qt-cust-name" placeholder="Auto-filled on code pick" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Customer GSTIN</label>
+                <input type="text" id="qt-cust-gstin" placeholder="Auto-filled GSTIN" class="gold-input w-full px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Place of Supply (Tax Rule)</label>
+                <input type="text" id="qt-cust-state" value="Tamil Nadu (33)" onchange="recalcQuotation()" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] text-gray-400 mb-1">Billing Address</label>
+                <input type="text" id="qt-cust-addr" placeholder="Auto-filled Address" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Contact Person</label>
+                <input type="text" id="qt-cust-contact" placeholder="Auto-filled Contact" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Phone / Email</label>
+                <input type="text" id="qt-cust-phone" placeholder="Auto-filled Phone" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- LINE ITEMS TABLE WITH ITEM CODE AUTO-PICK -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-barcode text-gold mr-1.5"></i>Line Items (Select Item Code for Auto-Pick)</span>
+              <button type="button" onclick="addQtRow()" class="no-print px-3 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Add Item Row
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-gold/20">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-obsidian text-gold border-b border-gold/25">
+                  <tr>
+                    <th class="p-2.5 w-8">#</th>
+                    <th class="p-2.5 w-40">Item Code (Auto-Pick)</th>
+                    <th class="p-2.5">Description</th>
+                    <th class="p-2.5 w-20">HSN</th>
+                    <th class="p-2.5 w-16">Unit</th>
+                    <th class="p-2.5 w-20">Qty</th>
+                    <th class="p-2.5 w-24">Rate (₹)</th>
+                    <th class="p-2.5 w-16">Disc%</th>
+                    <th class="p-2.5 w-16">GST%</th>
+                    <th class="p-2.5 w-28 text-right">Taxable (₹)</th>
+                    <th class="p-2.5 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="qt-lines-body" class="divide-y divide-gray-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TOTALS & TERMS FOOTER -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <div class="md:col-span-7 space-y-2">
+              <label class="block text-xs font-semibold text-gold-light">Terms & Conditions</label>
+              <textarea id="qt-terms" rows="3" class="gold-input w-full p-3 text-xs">1. Payment Terms: 50% Advance, Balance against Delivery.
+2. Delivery: Within 5-7 working days from Purchase Order confirmation.
+3. Validity: Prices valid for 30 days from Quotation Date.</textarea>
+              <div class="text-[11px] text-gray-400">Prepared By: <span class="text-gold-light font-semibold">${currentUser.name}</span></div>
+            </div>
+            <div class="md:col-span-5 p-4 rounded-xl bg-obsidian border border-gold/30 space-y-2 text-xs">
+              <div class="flex justify-between text-gray-300"><span>Taxable Subtotal:</span><span id="qt-sum-taxable" class="font-semibold">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>CGST (Intra-State):</span><span id="qt-sum-cgst">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>SGST (Intra-State):</span><span id="qt-sum-sgst">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>IGST (Inter-State):</span><span id="qt-sum-igst">₹0.00</span></div>
+              <div class="border-t border-gold/30 pt-2 flex justify-between text-base font-bold gold-gradient-text">
+                <span>GRAND TOTAL:</span><span id="qt-sum-total">₹0.00</span>
+              </div>
+              <button type="button" onclick="saveQuotation()" class="no-print w-full mt-2 py-2.5 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> SAVE QUOTATION TO LOG
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Default select first customer if none selected
+      document.getElementById('qt-cust-code').value = 'CUST-001';
+      autoPickCustomer('qt');
+      renderQtRows();
+    }
+
+    function autoPickCustomer(prefix) {
+      const code = document.getElementById(`${prefix}-cust-code`).value;
+      const cust = db.customers.find(c => c.id === code);
+      if (!cust) return;
+
+      document.getElementById(`${prefix}-cust-name`).value = cust.name;
+      document.getElementById(`${prefix}-cust-gstin`).value = cust.gstin;
+      document.getElementById(`${prefix}-cust-state`).value = cust.state;
+      document.getElementById(`${prefix}-cust-addr`).value = cust.address;
+      document.getElementById(`${prefix}-cust-contact`).value = cust.contact;
+      document.getElementById(`${prefix}-cust-phone`).value = `${cust.phone} | ${cust.email}`;
+
+      showToast(`Auto-picked ${cust.id}: ${cust.name} (${cust.state})`);
+      if (prefix === 'qt') recalcQuotation();
+      if (prefix === 'invoice') recalcInvoice();
+    }
+
+    function renderQtRows() {
+      const tbody = document.getElementById('qt-lines-body');
+      tbody.innerHTML = qtLines.map((line, idx) => {
+        const taxable = line.qty * line.rate * (1 - (line.disc || 0) / 100);
+        return `
+          <tr>
+            <td class="p-2 text-gray-400">${idx + 1}</td>
+            <td class="p-2">
+              <select onchange="autoPickItem('qt', ${idx}, this.value)" class="gold-input w-full px-2 py-1.5 text-xs font-mono font-bold text-gold-light">
+                ${db.items.map(it => `<option value="${it.code}" ${it.code === line.code ? 'selected' : ''}>${it.code}</option>`).join('')}
+              </select>
+            </td>
+            <td class="p-2"><input type="text" value="${line.name}" onchange="qtLines[${idx}].name=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="text" value="${line.hsn}" onchange="qtLines[${idx}].hsn=this.value" class="gold-input w-full px-2 py-1.5 text-xs font-mono" /></td>
+            <td class="p-2"><input type="text" value="${line.unit}" onchange="qtLines[${idx}].unit=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="1" value="${line.qty}" oninput="qtLines[${idx}].qty=Number(this.value); recalcQuotation()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" step="0.01" value="${line.rate}" oninput="qtLines[${idx}].rate=Number(this.value); recalcQuotation()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" max="100" value="${line.disc}" oninput="qtLines[${idx}].disc=Number(this.value); recalcQuotation()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" max="28" value="${line.gst}" oninput="qtLines[${idx}].gst=Number(this.value); recalcQuotation()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2 text-right font-semibold text-white">${formatINR(taxable)}</td>
+            <td class="p-2 text-center no-print">
+              <button type="button" onclick="removeQtRow(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      recalcQuotation();
+    }
+
+    function autoPickItem(docType, idx, itemCode) {
+      const item = db.items.find(i => i.code === itemCode);
+      if (!item) return;
+
+      if (docType === 'qt') {
+        qtLines[idx] = { ...qtLines[idx], code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, rate: item.sellRate, gst: item.gst };
+        renderQtRows();
+      } else if (docType === 'po') {
+        poLines[idx] = { ...poLines[idx], code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, rate: item.buyRate, gst: item.gst };
+        renderPoRows();
+      } else if (docType === 'invoice') {
+        invLines[idx] = { ...invLines[idx], code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, rate: item.sellRate, gst: item.gst };
+        renderInvRows();
+      }
+      showToast(`Auto-picked ${item.code}: ${item.name}`);
+    }
+
+    function addQtRow() {
+      const item = db.items[0];
+      qtLines.push({ code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, qty: 1, rate: item.sellRate, disc: 0, gst: item.gst });
+      renderQtRows();
+    }
+
+    function removeQtRow(idx) {
+      if (qtLines.length > 1) {
+        qtLines.splice(idx, 1);
+        renderQtRows();
+      }
+    }
+
+    function recalcQuotation() {
+      const state = (document.getElementById('qt-cust-state')?.value || '').toLowerCase();
+      const isTN = state.includes('tamil nadu') || state.includes('33');
+      let taxable = 0, cgst = 0, sgst = 0, igst = 0;
+
+      qtLines.forEach((l, idx) => {
+        const lineTaxable = (l.qty || 0) * (l.rate || 0) * (1 - (l.disc || 0) / 100);
+        const gstAmt = lineTaxable * ((l.gst || 0) / 100);
+        taxable += lineTaxable;
+        if (isTN) {
+          cgst += gstAmt / 2;
+          sgst += gstAmt / 2;
+        } else {
+          igst += gstAmt;
+        }
+        const rowCell = document.querySelectorAll('#qt-lines-body tr')[idx]?.children[9];
+        if (rowCell) rowCell.textContent = formatINR(lineTaxable);
+      });
+
+      const total = taxable + cgst + sgst + igst;
+      document.getElementById('qt-sum-taxable').textContent = formatINR(taxable);
+      document.getElementById('qt-sum-cgst').textContent = formatINR(cgst);
+      document.getElementById('qt-sum-sgst').textContent = formatINR(sgst);
+      document.getElementById('qt-sum-igst').textContent = formatINR(igst);
+      document.getElementById('qt-sum-total').textContent = formatINR(total);
+      return { taxable, cgst, sgst, igst, total };
+    }
+
+    function saveQuotation() {
+      const no = document.getElementById('qt-no').value.trim();
+      const customerName = document.getElementById('qt-cust-name').value.trim();
+      if (!no || !customerName) {
+        showToast('Please select a valid Customer Code first!', 'error');
+        return;
+      }
+      const totals = recalcQuotation();
+      const record = {
+        no,
+        date: document.getElementById('qt-date').value,
+        validUntil: document.getElementById('qt-valid').value,
+        customerId: document.getElementById('qt-cust-code').value,
+        customerName,
+        gstin: document.getElementById('qt-cust-gstin').value,
+        state: document.getElementById('qt-cust-state').value,
+        items: JSON.parse(JSON.stringify(qtLines)),
+        ...totals,
+        status: document.getElementById('qt-status').value,
+        createdBy: currentUser.name
+      };
+
+      const existingIdx = db.quotations.findIndex(q => q.no === no);
+      if (existingIdx >= 0) db.quotations[existingIdx] = record;
+      else db.quotations.push(record);
+
+      addAuditLog('Saved Quotation', no, `${customerName} — ${formatINR(totals.total)} (${record.status})`);
+      showToast(`Quotation ${no} saved to Quotation Log!`, 'success');
+      qtLines = [];
+      activeLogTab = 'quotations';
+      navigateTo('logs');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. CREATE PURCHASE ORDER (WITH SUPPLIER CODE & ITEM CODE AUTO-PICK)
+    // -----------------------------------------------------------------------
+    function renderPOForm(container) {
+      const nextPoNo = nextDocNumber('PO', db.pos);
+      if (poLines.length === 0) {
+        poLines = [{ code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 500, rate: 28, gst: 18 }];
+      }
+
+      container.innerHTML = `
+        <div class="print-sheet p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gold/30 pb-4 gap-4">
+            <div>
+              <div class="text-xs font-bold text-gold uppercase tracking-widest">SBV ENTERPRISES • PROCUREMENT & STORES</div>
+              <h1 class="text-2xl font-display font-bold text-white mt-0.5">PURCHASE ORDER (PO)</h1>
+              <p class="text-[11px] text-gray-400">Ship To: SBV Enterprises, Door No 84/1F & No. 379, Zion Nagar, Padappai - 601301</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full md:w-auto">
+              <div>
+                <label class="block text-[10px] text-gold uppercase">PO Number</label>
+                <input type="text" id="po-no" value="${nextPoNo}" class="gold-input w-full px-2.5 py-1.5 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">PO Date</label>
+                <input type="date" id="po-date" value="${todayISO()}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Expected Delivery</label>
+                <input type="date" id="po-delivery" value="${addDaysISO(7)}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">PO Status</label>
+                <select id="po-status" class="gold-input w-full px-2.5 py-1.5 text-xs">
+                  <option value="Issued">Issued</option>
+                  <option value="Partial">Partial</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUPPLIER CODE AUTO-PICK -->
+          <div class="p-4 rounded-xl bg-obsidian border border-gold/25">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-wand-magic-sparkles text-gold mr-1.5"></i>Supplier Code Auto-Pick</span>
+              <span class="text-[11px] text-gray-400">Select Supplier ID to auto-populate Vendor GSTIN, Address & Payment Terms</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] text-gold mb-1">Select Supplier Code *</label>
+                <select id="po-sup-code" onchange="autoPickSupplier()" class="gold-input w-full px-3 py-2 text-xs font-bold text-gold-light">
+                  <option value="">-- Choose Supplier ID --</option>
+                  ${db.suppliers.map(s => `<option value="${s.id}">${s.id} — ${s.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Vendor / Supplier Name</label>
+                <input type="text" id="po-sup-name" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Vendor GSTIN</label>
+                <input type="text" id="po-sup-gstin" class="gold-input w-full px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Payment Terms</label>
+                <input type="text" id="po-sup-terms" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] text-gray-400 mb-1">Vendor Address</label>
+                <input type="text" id="po-sup-addr" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] text-gray-400 mb-1">Vendor Contact & Email</label>
+                <input type="text" id="po-sup-contact" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- PO LINE ITEMS TABLE -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-boxes-packing text-gold mr-1.5"></i>Order Items (Select Item Code for Buy Rate Auto-Pick)</span>
+              <button type="button" onclick="addPoRow()" class="no-print px-3 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Add Item Row
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-gold/20">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-obsidian text-gold border-b border-gold/25">
+                  <tr>
+                    <th class="p-2.5 w-8">#</th>
+                    <th class="p-2.5 w-40">Item Code (Auto-Pick)</th>
+                    <th class="p-2.5">Item Description</th>
+                    <th class="p-2.5 w-20">HSN</th>
+                    <th class="p-2.5 w-16">Unit</th>
+                    <th class="p-2.5 w-20">Qty</th>
+                    <th class="p-2.5 w-28">Buy Rate (₹)</th>
+                    <th class="p-2.5 w-16">GST%</th>
+                    <th class="p-2.5 w-28 text-right">Taxable (₹)</th>
+                    <th class="p-2.5 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="po-lines-body" class="divide-y divide-gray-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- PO TOTALS -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <div class="md:col-span-7 space-y-2">
+              <label class="block text-xs font-semibold text-gold-light">Delivery & QC Instructions</label>
+              <textarea id="po-notes" rows="3" class="gold-input w-full p-3 text-xs">1. Please mention PO Number on all Delivery Challans & Tax Invoices.
+2. Material subject to incoming QC inspection at Padappai Warehouse.
+3. E-Way bill & Test Certificate required where applicable.</textarea>
+              <div class="text-[11px] text-gray-400">Authorized By: <span class="text-gold-light font-semibold">${currentUser.name}</span></div>
+            </div>
+            <div class="md:col-span-5 p-4 rounded-xl bg-obsidian border border-gold/30 space-y-2 text-xs">
+              <div class="flex justify-between text-gray-300"><span>Taxable Amount:</span><span id="po-sum-taxable" class="font-semibold">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>Total Input GST:</span><span id="po-sum-gst">₹0.00</span></div>
+              <div class="border-t border-gold/30 pt-2 flex justify-between text-base font-bold gold-gradient-text">
+                <span>TOTAL PO VALUE:</span><span id="po-sum-total">₹0.00</span>
+              </div>
+              <button type="button" onclick="savePO()" class="no-print w-full mt-2 py-2.5 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> SAVE PURCHASE ORDER TO LOG
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('po-sup-code').value = 'SUP-001';
+      autoPickSupplier();
+      renderPoRows();
+    }
+
+    function autoPickSupplier() {
+      const code = document.getElementById('po-sup-code').value;
+      const sup = db.suppliers.find(s => s.id === code);
+      if (!sup) return;
+      document.getElementById('po-sup-name').value = sup.name;
+      document.getElementById('po-sup-gstin').value = sup.gstin;
+      document.getElementById('po-sup-terms').value = sup.terms;
+      document.getElementById('po-sup-addr').value = sup.address;
+      document.getElementById('po-sup-contact').value = `${sup.contact} • ${sup.phone} • ${sup.email}`;
+      showToast(`Auto-picked ${sup.id}: ${sup.name}`);
+    }
+
+    function renderPoRows() {
+      const tbody = document.getElementById('po-lines-body');
+      tbody.innerHTML = poLines.map((line, idx) => {
+        const taxable = line.qty * line.rate;
+        return `
+          <tr>
+            <td class="p-2 text-gray-400">${idx + 1}</td>
+            <td class="p-2">
+              <select onchange="autoPickItem('po', ${idx}, this.value)" class="gold-input w-full px-2 py-1.5 text-xs font-mono font-bold text-gold-light">
+                ${db.items.map(it => `<option value="${it.code}" ${it.code === line.code ? 'selected' : ''}>${it.code}</option>`).join('')}
+              </select>
+            </td>
+            <td class="p-2"><input type="text" value="${line.name}" onchange="poLines[${idx}].name=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="text" value="${line.hsn}" onchange="poLines[${idx}].hsn=this.value" class="gold-input w-full px-2 py-1.5 text-xs font-mono" /></td>
+            <td class="p-2"><input type="text" value="${line.unit}" onchange="poLines[${idx}].unit=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="1" value="${line.qty}" oninput="poLines[${idx}].qty=Number(this.value); recalcPO()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" step="0.01" value="${line.rate}" oninput="poLines[${idx}].rate=Number(this.value); recalcPO()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" max="28" value="${line.gst}" oninput="poLines[${idx}].gst=Number(this.value); recalcPO()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2 text-right font-semibold text-white">${formatINR(taxable)}</td>
+            <td class="p-2 text-center no-print">
+              <button type="button" onclick="removePoRow(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      recalcPO();
+    }
+
+    function addPoRow() {
+      const item = db.items[0];
+      poLines.push({ code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, qty: 10, rate: item.buyRate, gst: item.gst });
+      renderPoRows();
+    }
+
+    function removePoRow(idx) {
+      if (poLines.length > 1) {
+        poLines.splice(idx, 1);
+        renderPoRows();
+      }
+    }
+
+    function recalcPO() {
+      let taxable = 0, gstAmt = 0;
+      poLines.forEach((l, idx) => {
+        const lineTax = (l.qty || 0) * (l.rate || 0);
+        taxable += lineTax;
+        gstAmt += lineTax * ((l.gst || 0) / 100);
+        const cell = document.querySelectorAll('#po-lines-body tr')[idx]?.children[8];
+        if (cell) cell.textContent = formatINR(lineTax);
+      });
+      const total = taxable + gstAmt;
+      document.getElementById('po-sum-taxable').textContent = formatINR(taxable);
+      document.getElementById('po-sum-gst').textContent = formatINR(gstAmt);
+      document.getElementById('po-sum-total').textContent = formatINR(total);
+      return { taxable, gstAmt, total };
+    }
+
+    function savePO() {
+      const no = document.getElementById('po-no').value.trim();
+      const supplierName = document.getElementById('po-sup-name').value.trim();
+      if (!no || !supplierName) {
+        showToast('Please select a valid Supplier Code first!', 'error');
+        return;
+      }
+      const totals = recalcPO();
+      const status = document.getElementById('po-status').value;
+
+      // Update inward stock if Completed
+      if (status === 'Completed') {
+        poLines.forEach(line => {
+          const item = db.items.find(i => i.code === line.code);
+          if (item) item.inward += Number(line.qty || 0);
+        });
+      }
+
+      const record = {
+        no,
+        date: document.getElementById('po-date').value,
+        deliveryDate: document.getElementById('po-delivery').value,
+        supplierId: document.getElementById('po-sup-code').value,
+        supplierName,
+        gstin: document.getElementById('po-sup-gstin').value,
+        items: JSON.parse(JSON.stringify(poLines)),
+        ...totals,
+        status,
+        createdBy: currentUser.name
+      };
+
+      const existingIdx = db.pos.findIndex(p => p.no === no);
+      if (existingIdx >= 0) db.pos[existingIdx] = record;
+      else db.pos.push(record);
+
+      addAuditLog('Saved Purchase Order', no, `${supplierName} — ${formatINR(totals.total)} (${status})`);
+      showToast(`Purchase Order ${no} saved to PO Log!`, 'success');
+      poLines = [];
+      activeLogTab = 'pos';
+      navigateTo('logs');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. CREATE TAX INVOICE (WITH CUSTOMER CODE & ITEM CODE AUTO-PICK)
+    // -----------------------------------------------------------------------
+    function renderInvoiceForm(container) {
+      const nextInvNo = nextDocNumber('INV', db.invoices);
+      if (invLines.length === 0) {
+        invLines = [{ code: 'ITEM-001', name: 'SS304 Hex Bolt M12x50mm', hsn: '7318', unit: 'Nos', qty: 100, rate: 42, disc: 0, gst: 18 }];
+      }
+
+      container.innerHTML = `
+        <div class="print-sheet p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <!-- GST Tax Invoice Header -->
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gold/30 pb-4 gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-gold/20 text-gold text-[10px] font-bold">GST TAX INVOICE</span>
+                <span class="text-xs font-mono text-gold-light">GSTIN: 33QUYPS3022N1ZK</span>
+              </div>
+              <h1 class="text-2xl font-display font-bold text-white mt-1">SBV ENTERPRISES</h1>
+              <p class="text-[11px] text-gray-400">Door No 84/1F & No. 379, Vandalur Walajabad Main Rd, Zion Nagar, Serapanancheri, Padappai - 601301</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full md:w-auto">
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Invoice No</label>
+                <input type="text" id="invoice-no" value="${nextInvNo}" class="gold-input w-full px-2.5 py-1.5 text-xs font-mono font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Invoice Date</label>
+                <input type="date" id="invoice-date" value="${todayISO()}" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Customer PO Ref</label>
+                <input type="text" id="invoice-refpo" placeholder="e.g., AMPL/PO/125" class="gold-input w-full px-2.5 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gold uppercase">Payment Status</label>
+                <select id="invoice-status" class="gold-input w-full px-2.5 py-1.5 text-xs">
+                  <option value="Pending">Pending</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Partial">Partial</option>
+                  <option value="Overdue">Overdue</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- CUSTOMER CODE AUTO-PICK -->
+          <div class="p-4 rounded-xl bg-obsidian border border-gold/25">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-wand-magic-sparkles text-gold mr-1.5"></i>Billed To — Customer Code Auto-Pick</span>
+              <span id="invoice-tax-mode-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold-light">Intra-State: CGST 9% + SGST 9%</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] text-gold mb-1">Select Customer Code *</label>
+                <select id="invoice-cust-code" onchange="autoPickCustomer('invoice')" class="gold-input w-full px-3 py-2 text-xs font-bold text-gold-light">
+                  <option value="">-- Choose Customer ID --</option>
+                  ${db.customers.map(c => `<option value="${c.id}">${c.id} — ${c.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Billed To Name</label>
+                <input type="text" id="invoice-cust-name" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Customer GSTIN</label>
+                <input type="text" id="invoice-cust-gstin" class="gold-input w-full px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Place of Supply</label>
+                <input type="text" id="invoice-cust-state" value="Tamil Nadu (33)" oninput="recalcInvoice()" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] text-gray-400 mb-1">Billing & Shipping Address</label>
+                <input type="text" id="invoice-cust-addr" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Contact Person</label>
+                <input type="text" id="invoice-cust-contact" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-gray-400 mb-1">Phone / Email</label>
+                <input type="text" id="invoice-cust-phone" class="gold-input w-full px-3 py-2 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- INVOICE LINE ITEMS -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-gold-light uppercase"><i class="fa-solid fa-list-check text-gold mr-1.5"></i>Billed Items (Item Code Auto-Pick)</span>
+              <button type="button" onclick="addInvRow()" class="no-print px-3 py-1.5 rounded-lg bg-gold/20 hover:bg-gold/30 text-gold-light border border-gold/40 text-xs font-semibold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Add Item Row
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-gold/20">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-obsidian text-gold border-b border-gold/25">
+                  <tr>
+                    <th class="p-2.5 w-8">#</th>
+                    <th class="p-2.5 w-40">Item Code (Auto-Pick)</th>
+                    <th class="p-2.5">Description of Goods / Services</th>
+                    <th class="p-2.5 w-20">HSN</th>
+                    <th class="p-2.5 w-16">Unit</th>
+                    <th class="p-2.5 w-20">Qty</th>
+                    <th class="p-2.5 w-24">Rate (₹)</th>
+                    <th class="p-2.5 w-16">Disc%</th>
+                    <th class="p-2.5 w-16">GST%</th>
+                    <th class="p-2.5 w-28 text-right">Taxable (₹)</th>
+                    <th class="p-2.5 w-10 no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="invoice-lines-body" class="divide-y divide-gray-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- INVOICE FOOTER & BANK DETAILS -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <div class="md:col-span-7 space-y-2 text-xs">
+              <div class="p-3.5 rounded-xl bg-obsidian border border-gold/20">
+                <div class="font-bold text-gold-light mb-1">Bank & Declaration Details</div>
+                <div class="text-gray-300">Account Name: <span class="text-white font-semibold">SBV ENTERPRISES</span></div>
+                <div class="text-gray-300">Bank: <span class="text-white">${db.company.bank}</span></div>
+                <div class="text-gray-400 text-[11px] mt-1">Certified that the particulars given above are true and correct. Subject to Kancheepuram / Chennai Jurisdiction.</div>
+              </div>
+              <div class="text-[11px] text-gray-400">Generated By: <span class="text-gold-light font-semibold">${currentUser.name}</span> • For SBV ENTERPRISES (Authorized Signatory)</div>
+            </div>
+            <div class="md:col-span-5 p-4 rounded-xl bg-obsidian border border-gold/30 space-y-2 text-xs">
+              <div class="flex justify-between text-gray-300"><span>Total Taxable Value:</span><span id="inv-sum-taxable" class="font-semibold">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>CGST:</span><span id="inv-sum-cgst">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>SGST:</span><span id="inv-sum-sgst">₹0.00</span></div>
+              <div class="flex justify-between text-gray-300"><span>IGST:</span><span id="inv-sum-igst">₹0.00</span></div>
+              <div class="border-t border-gold/30 pt-2 flex justify-between text-base font-bold gold-gradient-text">
+                <span>INVOICE GRAND TOTAL:</span><span id="inv-sum-total">₹0.00</span>
+              </div>
+              <button type="button" onclick="saveInvoice()" class="no-print w-full mt-2 py-2.5 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> SAVE TAX INVOICE & UPDATE STOCK
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('invoice-cust-code').value = 'CUST-001';
+      autoPickCustomer('invoice');
+      renderInvRows();
+    }
+
+    function renderInvRows() {
+      const tbody = document.getElementById('invoice-lines-body');
+      tbody.innerHTML = invLines.map((line, idx) => {
+        const taxable = line.qty * line.rate * (1 - (line.disc || 0) / 100);
+        return `
+          <tr>
+            <td class="p-2 text-gray-400">${idx + 1}</td>
+            <td class="p-2">
+              <select onchange="autoPickItem('invoice', ${idx}, this.value)" class="gold-input w-full px-2 py-1.5 text-xs font-mono font-bold text-gold-light">
+                ${db.items.map(it => `<option value="${it.code}" ${it.code === line.code ? 'selected' : ''}>${it.code}</option>`).join('')}
+              </select>
+            </td>
+            <td class="p-2"><input type="text" value="${line.name}" onchange="invLines[${idx}].name=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="text" value="${line.hsn}" onchange="invLines[${idx}].hsn=this.value" class="gold-input w-full px-2 py-1.5 text-xs font-mono" /></td>
+            <td class="p-2"><input type="text" value="${line.unit}" onchange="invLines[${idx}].unit=this.value" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="1" value="${line.qty}" oninput="invLines[${idx}].qty=Number(this.value); recalcInvoice()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" step="0.01" value="${line.rate}" oninput="invLines[${idx}].rate=Number(this.value); recalcInvoice()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" max="100" value="${line.disc}" oninput="invLines[${idx}].disc=Number(this.value); recalcInvoice()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2"><input type="number" min="0" max="28" value="${line.gst}" oninput="invLines[${idx}].gst=Number(this.value); recalcInvoice()" class="gold-input w-full px-2 py-1.5 text-xs" /></td>
+            <td class="p-2 text-right font-semibold text-white">${formatINR(taxable)}</td>
+            <td class="p-2 text-center no-print">
+              <button type="button" onclick="removeInvRow(${idx})" class="text-red-400 hover:text-red-300 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      recalcInvoice();
+    }
+
+    function addInvRow() {
+      const item = db.items[0];
+      invLines.push({ code: item.code, name: item.name, hsn: item.hsn, unit: item.unit, qty: 1, rate: item.sellRate, disc: 0, gst: item.gst });
+      renderInvRows();
+    }
+
+    function removeInvRow(idx) {
+      if (invLines.length > 1) {
+        invLines.splice(idx, 1);
+        renderInvRows();
+      }
+    }
+
+    function recalcInvoice() {
+      const state = (document.getElementById('invoice-cust-state')?.value || '').toLowerCase();
+      const isTN = state.includes('tamil nadu') || state.includes('33');
+      const badge = document.getElementById('invoice-tax-mode-badge');
+      if (badge) {
+        badge.textContent = isTN ? 'Intra-State (TN 33): CGST + SGST' : 'Inter-State Supply: IGST Applied';
+      }
+
+      let taxable = 0, cgst = 0, sgst = 0, igst = 0;
+      invLines.forEach((l, idx) => {
+        const lineTaxable = (l.qty || 0) * (l.rate || 0) * (1 - (l.disc || 0) / 100);
+        const gstAmt = lineTaxable * ((l.gst || 0) / 100);
+        taxable += lineTaxable;
+        if (isTN) {
+          cgst += gstAmt / 2;
+          sgst += gstAmt / 2;
+        } else {
+          igst += gstAmt;
+        }
+        const cell = document.querySelectorAll('#invoice-lines-body tr')[idx]?.children[9];
+        if (cell) cell.textContent = formatINR(lineTaxable);
+      });
+
+      const total = taxable + cgst + sgst + igst;
+      document.getElementById('inv-sum-taxable').textContent = formatINR(taxable);
+      document.getElementById('inv-sum-cgst').textContent = formatINR(cgst);
+      document.getElementById('inv-sum-sgst').textContent = formatINR(sgst);
+      document.getElementById('inv-sum-igst').textContent = formatINR(igst);
+      document.getElementById('inv-sum-total').textContent = formatINR(total);
+      return { taxable, cgst, sgst, igst, total };
+    }
+
+    function saveInvoice() {
+      const no = document.getElementById('invoice-no').value.trim();
+      const customerName = document.getElementById('invoice-cust-name').value.trim();
+      if (!no || !customerName) {
+        showToast('Please select a valid Customer Code first!', 'error');
+        return;
+      }
+      const totals = recalcInvoice();
+      const isNew = !db.invoices.some(i => i.no === no);
+
+      // Deduct stock on new invoice
+      if (isNew) {
+        invLines.forEach(line => {
+          const item = db.items.find(i => i.code === line.code);
+          if (item && item.code !== 'ITEM-010') {
+            item.outward += Number(line.qty || 0);
+          }
+        });
+      }
+
+      const record = {
+        no,
+        date: document.getElementById('invoice-date').value,
+        refPo: document.getElementById('invoice-refpo').value || 'DIRECT',
+        customerId: document.getElementById('invoice-cust-code').value,
+        customerName,
+        gstin: document.getElementById('invoice-cust-gstin').value,
+        state: document.getElementById('invoice-cust-state').value,
+        items: JSON.parse(JSON.stringify(invLines)),
+        ...totals,
+        paymentStatus: document.getElementById('invoice-status').value,
+        createdBy: currentUser.name
+      };
+
+      const existingIdx = db.invoices.findIndex(i => i.no === no);
+      if (existingIdx >= 0) db.invoices[existingIdx] = record;
+      else db.invoices.push(record);
+
+      addAuditLog('Saved Tax Invoice', no, `${customerName} — ${formatINR(totals.total)} (${record.paymentStatus})`);
+      showToast(`Tax Invoice ${no} saved & stock updated!`, 'success');
+      invLines = [];
+      activeLogTab = 'invoices';
+      navigateTo('logs');
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. ALL LOGS & MANDATORY AUDIT TRAIL VIEW
+    // -----------------------------------------------------------------------
+    function renderLogsView(container) {
+      container.innerHTML = `
+        <div class="p-6 rounded-2xl bg-carbon gold-border-glow space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gold/25 pb-4">
+            <div>
+              <h1 class="text-xl font-display font-bold text-white">ERP Registers & Mandatory Audit Logs</h1>
+              <p class="text-xs text-gray-400">Every Quotation, PO, Tax Invoice, and user action is permanently logged with timestamps.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 no-print">
+              <button onclick="activeLogTab='quotations'; renderLogsView(document.getElementById('main-content'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'quotations' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
+                Quotation Log (${db.quotations.length})
+              </button>
+              <button onclick="activeLogTab='pos'; renderLogsView(document.getElementById('main-content'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'pos' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
+                PO Log (${db.pos.length})
+              </button>
+              <button onclick="activeLogTab='invoices'; renderLogsView(document.getElementById('main-content'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'invoices' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
+                Invoice Log (${db.invoices.length})
+              </button>
+              <button onclick="activeLogTab='audit'; renderLogsView(document.getElementById('main-content'))"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${activeLogTab === 'audit' ? 'gold-gradient-bg text-obsidian' : 'bg-obsidian text-gray-300 border border-gold/25'}">
+                System Audit Trail (${db.auditLogs.length})
+              </button>
+            </div>
+          </div>
+
+          <div id="log-table-container" class="overflow-x-auto"></div>
+        </div>
+      `;
+
+      const target = document.getElementById('log-table-container');
+
+      if (activeLogTab === 'quotations') {
+        target.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian text-gold border-b border-gold/25">
+              <tr>
+                <th class="p-3">Quotation No</th>
+                <th class="p-3">Date</th>
+                <th class="p-3">Cust Code</th>
+                <th class="p-3">Customer Name</th>
+                <th class="p-3">Taxable</th>
+                <th class="p-3">GST</th>
+                <th class="p-3">Grand Total</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Created By</th>
+                <th class="p-3 no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              ${db.quotations.slice().reverse().map(q => `
+                <tr class="hover:bg-gold/5">
+                  <td class="p-3 font-mono font-bold text-gold-light">${q.no}</td>
+                  <td class="p-3 text-gray-300">${q.date}</td>
+                  <td class="p-3 font-mono text-gold">${q.customerId}</td>
+                  <td class="p-3 text-white font-medium">${q.customerName}</td>
+                  <td class="p-3">${formatINR(q.taxable)}</td>
+                  <td class="p-3">${formatINR(q.cgst + q.sgst + q.igst)}</td>
+                  <td class="p-3 font-bold text-gold-light">${formatINR(q.total)}</td>
+                  <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold-light">${q.status}</span></td>
+                  <td class="p-3 text-gray-400">${q.createdBy}</td>
+                  <td class="p-3 no-print">
+                    ${q.status !== 'Converted' ? `
+                      <button onclick="convertQtToInvoice('${q.no}')" class="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold cursor-pointer">
+                        Convert to Invoice
+                      </button>
+                    ` : '<span class="text-[10px] text-gray-500">Invoiced</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (activeLogTab === 'pos') {
+        target.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian text-gold border-b border-gold/25">
+              <tr>
+                <th class="p-3">PO No</th>
+                <th class="p-3">PO Date</th>
+                <th class="p-3">Supplier ID</th>
+                <th class="p-3">Supplier Name</th>
+                <th class="p-3">Taxable</th>
+                <th class="p-3">Input GST</th>
+                <th class="p-3">Total PO Value</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Created By</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              ${db.pos.slice().reverse().map(p => `
+                <tr class="hover:bg-gold/5">
+                  <td class="p-3 font-mono font-bold text-gold-light">${p.no}</td>
+                  <td class="p-3 text-gray-300">${p.date}</td>
+                  <td class="p-3 font-mono text-gold">${p.supplierId}</td>
+                  <td class="p-3 text-white font-medium">${p.supplierName}</td>
+                  <td class="p-3">${formatINR(p.taxable)}</td>
+                  <td class="p-3">${formatINR(p.gstAmt)}</td>
+                  <td class="p-3 font-bold text-gold-light">${formatINR(p.total)}</td>
+                  <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold/20 text-gold-light">${p.status}</span></td>
+                  <td class="p-3 text-gray-400">${p.createdBy}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (activeLogTab === 'invoices') {
+        target.innerHTML = `
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian text-gold border-b border-gold/25">
+              <tr>
+                <th class="p-3">Invoice No</th>
+                <th class="p-3">Date</th>
+                <th class="p-3">Cust ID</th>
+                <th class="p-3">Customer Name</th>
+                <th class="p-3">Taxable</th>
+                <th class="p-3">CGST+SGST/IGST</th>
+                <th class="p-3">Invoice Total</th>
+                <th class="p-3">Payment</th>
+                <th class="p-3">Created By</th>
+                <th class="p-3 no-print">Update</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              ${db.invoices.slice().reverse().map(inv => `
+                <tr class="hover:bg-gold/5">
+                  <td class="p-3 font-mono font-bold text-gold-light">${inv.no}</td>
+                  <td class="p-3 text-gray-300">${inv.date}</td>
+                  <td class="p-3 font-mono text-gold">${inv.customerId}</td>
+                  <td class="p-3 text-white font-medium">${inv.customerName}</td>
+                  <td class="p-3">${formatINR(inv.taxable)}</td>
+                  <td class="p-3">${formatINR(inv.cgst + inv.sgst + inv.igst)}</td>
+                  <td class="p-3 font-bold text-gold-light">${formatINR(inv.total)}</td>
+                  <td class="p-3">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      inv.paymentStatus === 'Paid' ? 'bg-emerald-500/20 text-emerald-300' :
+                      inv.paymentStatus === 'Overdue' ? 'bg-red-500/20 text-red-300' :
+                      'bg-amber-500/20 text-amber-300'
+                    }">${inv.paymentStatus}</span>
+                  </td>
+                  <td class="p-3 text-gray-400">${inv.createdBy}</td>
+                  <td class="p-3 no-print">
+                    ${inv.paymentStatus !== 'Paid' ? `
+                      <button onclick="markInvoicePaid('${inv.no}')" class="px-2.5 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold cursor-pointer">
+                        Mark Paid
+                      </button>
+                    ` : '<span class="text-[10px] text-emerald-400"><i class="fa-solid fa-check"></i> Settled</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        target.innerHTML = `
+          <div class="mb-3 flex justify-between items-center">
+            <span class="text-xs text-gold-light font-semibold">Immutable User Action & Audit History</span>
+            ${currentUser.id === 'admin' ? `
+              <button onclick="resetDemoData()" class="no-print px-3 py-1 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-500/30 text-[11px] font-semibold cursor-pointer">
+                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Factory Demo Data
+              </button>
+            ` : ''}
+          </div>
+          <table class="w-full text-left text-xs">
+            <thead class="bg-obsidian text-gold border-b border-gold/25">
+              <tr>
+                <th class="p-3">Timestamp</th>
+                <th class="p-3">ERP User</th>
+                <th class="p-3">Action</th>
+                <th class="p-3">Document / Ref</th>
+                <th class="p-3">Details</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-800">
+              ${db.auditLogs.map(l => `
+                <tr class="hover:bg-gold/5">
+                  <td class="p-3 font-mono text-gray-400">${l.timestamp}</td>
+                  <td class="p-3 font-bold text-gold-light">${l.user}</td>
+                  <td class="p-3 text-white">${l.action}</td>
+                  <td class="p-3 font-mono text-gold">${l.ref}</td>
+                  <td class="p-3 text-gray-300">${l.details}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function convertQtToInvoice(qtNo) {
+      const qt = db.quotations.find(q => q.no === qtNo);
+      if (!qt) return;
+      qt.status = 'Converted';
+      invLines = JSON.parse(JSON.stringify(qt.items));
+      addAuditLog('Converted QT to Invoice', qtNo, `Pre-filled Invoice from ${qtNo}`);
+      navigateTo('invoice');
+      setTimeout(() => {
+        document.getElementById('invoice-cust-code').value = qt.customerId;
+        autoPickCustomer('invoice');
+        document.getElementById('invoice-refpo').value = `REF-${qt.no}`;
+        renderInvRows();
+      }, 50);
+    }
+
+    function markInvoicePaid(invNo) {
+      const inv = db.invoices.find(i => i.no === invNo);
+      if (!inv) return;
+      inv.paymentStatus = 'Paid';
+      addAuditLog('Payment Received', invNo, `Marked ${invNo} (${inv.customerName}) as PAID`);
+      showToast(`Invoice ${invNo} marked as Paid!`, 'success');
+      renderLogsView(document.getElementById('main-content'));
+    }
+
+    function resetDemoData() {
+      db = JSON.parse(JSON.stringify(DEFAULT_DB));
+      addAuditLog('System Reset', 'MASTER-DB', 'Restored default SBV Enterprises FY 2026-27 dataset');
+      showToast('Database restored to SBV Enterprises initial records.', 'success');
+      navigateTo('dashboard');
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. MASTER DATABASES (CUSTOMERS, SUPPLIERS, ITEMS & STOCK)
+    // -----------------------------------------------------------------------
+    function renderCustomersView(container) {
+      const nextCustId = `CUST-${String(db.customers.length + 1).padStart(3, '0')}`;
+      container.innerHTML = `
+        <div class="p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="border-b border-gold/25 pb-4">
+            <h1 class="text-xl font-display font-bold text-white">Customer Master Directory</h1>
+            <p class="text-xs text-gray-400">Customer Codes auto-populate billing details & state GST rules in Quotations and Invoices.</p>
+          </div>
+
+          <!-- Add New Customer Form -->
+          <form onsubmit="addNewCustomer(event)" class="p-4 rounded-xl bg-obsidian border border-gold/25 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+            <input type="text" id="new-c-id" value="${nextCustId}" required class="gold-input px-3 py-2 text-xs font-mono font-bold text-gold-light" placeholder="Customer ID" />
+            <input type="text" id="new-c-name" required class="gold-input px-3 py-2 text-xs" placeholder="Company Name *" />
+            <input type="text" id="new-c-gstin" required class="gold-input px-3 py-2 text-xs font-mono" placeholder="GSTIN *" />
+            <input type="text" id="new-c-state" value="Tamil Nadu (33)" required class="gold-input px-3 py-2 text-xs" placeholder="State (Code)" />
+            <input type="text" id="new-c-contact" required class="gold-input px-3 py-2 text-xs" placeholder="Contact Person" />
+            <input type="text" id="new-c-phone" required class="gold-input px-3 py-2 text-xs" placeholder="Phone Number" />
+            <input type="text" id="new-c-addr" required class="gold-input px-3 py-2 text-xs" placeholder="Full Address" />
+            <button type="submit" class="py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-user-plus mr-1"></i> Add Customer Code
+            </button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-obsidian text-gold border-b border-gold/25">
+                <tr>
+                  <th class="p-3">Cust Code</th>
+                  <th class="p-3">Company Name</th>
+                  <th class="p-3">Contact</th>
+                  <th class="p-3">Phone</th>
+                  <th class="p-3">GSTIN</th>
+                  <th class="p-3">State</th>
+                  <th class="p-3">Address</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-800">
+                ${db.customers.map(c => `
+                  <tr class="hover:bg-gold/5">
+                    <td class="p-3 font-mono font-bold text-gold-light">${c.id}</td>
+                    <td class="p-3 font-semibold text-white">${c.name}</td>
+                    <td class="p-3 text-gray-300">${c.contact}</td>
+                    <td class="p-3 text-gray-300">${c.phone}</td>
+                    <td class="p-3 font-mono text-gold">${c.gstin}</td>
+                    <td class="p-3 text-gray-300">${c.state}</td>
+                    <td class="p-3 text-gray-400">${c.address}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addNewCustomer(e) {
+      e.preventDefault();
+      const c = {
+        id: document.getElementById('new-c-id').value.trim().toUpperCase(),
+        name: document.getElementById('new-c-name').value.trim(),
+        gstin: document.getElementById('new-c-gstin').value.trim().toUpperCase(),
+        state: document.getElementById('new-c-state').value.trim(),
+        contact: document.getElementById('new-c-contact').value.trim(),
+        phone: document.getElementById('new-c-phone').value.trim(),
+        email: 'accounts@client.in',
+        address: document.getElementById('new-c-addr').value.trim(),
+        creditLimit: 300000
+      };
+      db.customers.push(c);
+      addAuditLog('Added Customer', c.id, `${c.name} (${c.gstin})`);
+      showToast(`Customer ${c.id} added to Master!`, 'success');
+      renderCustomersView(document.getElementById('main-content'));
+    }
+
+    function renderSuppliersView(container) {
+      const nextSupId = `SUP-${String(db.suppliers.length + 1).padStart(3, '0')}`;
+      container.innerHTML = `
+        <div class="p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="border-b border-gold/25 pb-4">
+            <h1 class="text-xl font-display font-bold text-white">Supplier & Vendor Master</h1>
+            <p class="text-xs text-gray-400">Supplier Codes auto-fill vendor info & payment terms during Purchase Order creation.</p>
+          </div>
+
+          <form onsubmit="addNewSupplier(event)" class="p-4 rounded-xl bg-obsidian border border-gold/25 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+            <input type="text" id="new-s-id" value="${nextSupId}" required class="gold-input px-3 py-2 text-xs font-mono font-bold text-gold-light" />
+            <input type="text" id="new-s-name" required class="gold-input px-3 py-2 text-xs" placeholder="Supplier Name *" />
+            <input type="text" id="new-s-gstin" required class="gold-input px-3 py-2 text-xs font-mono" placeholder="GSTIN *" />
+            <input type="text" id="new-s-terms" value="Net 30" required class="gold-input px-3 py-2 text-xs" placeholder="Payment Terms" />
+            <input type="text" id="new-s-contact" required class="gold-input px-3 py-2 text-xs" placeholder="Contact Person" />
+            <input type="text" id="new-s-phone" required class="gold-input px-3 py-2 text-xs" placeholder="Phone" />
+            <input type="text" id="new-s-addr" required class="gold-input px-3 py-2 text-xs" placeholder="Vendor Address" />
+            <button type="submit" class="py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> Add Supplier Code
+            </button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-obsidian text-gold border-b border-gold/25">
+                <tr>
+                  <th class="p-3">Supplier ID</th>
+                  <th class="p-3">Supplier Name</th>
+                  <th class="p-3">Contact</th>
+                  <th class="p-3">Phone</th>
+                  <th class="p-3">GSTIN</th>
+                  <th class="p-3">Terms</th>
+                  <th class="p-3">Address</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-800">
+                ${db.suppliers.map(s => `
+                  <tr class="hover:bg-gold/5">
+                    <td class="p-3 font-mono font-bold text-gold-light">${s.id}</td>
+                    <td class="p-3 font-semibold text-white">${s.name}</td>
+                    <td class="p-3 text-gray-300">${s.contact}</td>
+                    <td class="p-3 text-gray-300">${s.phone}</td>
+                    <td class="p-3 font-mono text-gold">${s.gstin}</td>
+                    <td class="p-3 text-gold-light">${s.terms}</td>
+                    <td class="p-3 text-gray-400">${s.address}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addNewSupplier(e) {
+      e.preventDefault();
+      const s = {
+        id: document.getElementById('new-s-id').value.trim().toUpperCase(),
+        name: document.getElementById('new-s-name').value.trim(),
+        gstin: document.getElementById('new-s-gstin').value.trim().toUpperCase(),
+        terms: document.getElementById('new-s-terms').value.trim(),
+        contact: document.getElementById('new-s-contact').value.trim(),
+        phone: document.getElementById('new-s-phone').value.trim(),
+        email: 'sales@vendor.in',
+        address: document.getElementById('new-s-addr').value.trim()
+      };
+      db.suppliers.push(s);
+      addAuditLog('Added Supplier', s.id, `${s.name} (${s.gstin})`);
+      showToast(`Supplier ${s.id} added to Master!`, 'success');
+      renderSuppliersView(document.getElementById('main-content'));
+    }
+
+    function renderItemsView(container) {
+      const nextItemCode = `ITEM-${String(db.items.length + 1).padStart(3, '0')}`;
+      container.innerHTML = `
+        <div class="p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="border-b border-gold/25 pb-4">
+            <h1 class="text-xl font-display font-bold text-white">Item Master & Live Inventory Stock</h1>
+            <p class="text-xs text-gray-400">Item Codes auto-pick HSN, Unit, Buy/Sell Rates & GST % across all ERP documents.</p>
+          </div>
+
+          <form onsubmit="addNewItem(event)" class="p-4 rounded-xl bg-obsidian border border-gold/25 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+            <input type="text" id="new-i-code" value="${nextItemCode}" required class="gold-input px-3 py-2 text-xs font-mono font-bold text-gold-light" />
+            <input type="text" id="new-i-name" required class="gold-input px-3 py-2 text-xs" placeholder="Item / Product Name *" />
+            <input type="text" id="new-i-cat" required class="gold-input px-3 py-2 text-xs" placeholder="Category (e.g., Chemicals, PPE)" />
+            <input type="text" id="new-i-hsn" required class="gold-input px-3 py-2 text-xs font-mono" placeholder="HSN/SAC Code *" />
+            <input type="text" id="new-i-unit" value="Nos" required class="gold-input px-3 py-2 text-xs" placeholder="Unit (Nos, Kg, Box)" />
+            <input type="number" id="new-i-buy" required class="gold-input px-3 py-2 text-xs" placeholder="Buy Rate (₹)" />
+            <input type="number" id="new-i-sell" required class="gold-input px-3 py-2 text-xs" placeholder="Sell Rate (₹)" />
+            <button type="submit" class="py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-plus mr-1"></i> Add Item Code
+            </button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-obsidian text-gold border-b border-gold/25">
+                <tr>
+                  <th class="p-3">Item Code</th>
+                  <th class="p-3">Item Description</th>
+                  <th class="p-3">Category</th>
+                  <th class="p-3">HSN</th>
+                  <th class="p-3">Unit</th>
+                  <th class="p-3">Buy Rate</th>
+                  <th class="p-3">Sell Rate</th>
+                  <th class="p-3">Current Stock</th>
+                  <th class="p-3">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-800">
+                ${db.items.map(it => {
+                  const stock = it.opening + it.inward - it.outward;
+                  const low = it.reorder > 0 && stock <= it.reorder;
+                  return `
+                    <tr class="hover:bg-gold/5">
+                      <td class="p-3 font-mono font-bold text-gold-light">${it.code}</td>
+                      <td class="p-3 font-semibold text-white">${it.name}</td>
+                      <td class="p-3 text-gray-300">${it.category}</td>
+                      <td class="p-3 font-mono text-gold">${it.hsn}</td>
+                      <td class="p-3 text-gray-300">${it.unit}</td>
+                      <td class="p-3 text-gray-300">${formatINR(it.buyRate)}</td>
+                      <td class="p-3 font-semibold text-gold-light">${formatINR(it.sellRate)}</td>
+                      <td class="p-3 font-bold text-white">${it.code === 'ITEM-010' ? 'Service' : stock + ' ' + it.unit}</td>
+                      <td class="p-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${low ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                          ${it.code === 'ITEM-010' ? 'Active' : low ? 'Low Stock' : 'In Stock'}
+                        </span>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addNewItem(e) {
+      e.preventDefault();
+      const it = {
+        code: document.getElementById('new-i-code').value.trim().toUpperCase(),
+        name: document.getElementById('new-i-name').value.trim(),
+        category: document.getElementById('new-i-cat').value.trim(),
+        hsn: document.getElementById('new-i-hsn').value.trim(),
+        unit: document.getElementById('new-i-unit').value.trim(),
+        buyRate: Number(document.getElementById('new-i-buy').value),
+        sellRate: Number(document.getElementById('new-i-sell').value),
+        gst: 18,
+        reorder: 20,
+        opening: 100,
+        inward: 0,
+        outward: 0
+      };
+      db.items.push(it);
+      addAuditLog('Added Catalog Item', it.code, `${it.name} (Sell: ${formatINR(it.sellRate)})`);
+      showToast(`Item ${it.code} added to Item Master!`, 'success');
+      renderItemsView(document.getElementById('main-content'));
+    }
+
+
+    // -----------------------------------------------------------------------
+    // 12. ADMIN ID ACCESS, PASSWORD & PERMISSIONS
+    // -----------------------------------------------------------------------
+    function renderAdminAccessView(container) {
+      container.innerHTML = `
+        <div class="p-6 rounded-2xl bg-carbon gold-border-glow space-y-6">
+          <div class="border-b border-gold/25 pb-4">
+            <h1 class="text-xl font-display font-bold text-amber-300"><i class="fa-solid fa-user-shield mr-2"></i>Admin ID Access, Password & Permissions</h1>
+            <p class="text-xs text-gray-400">Edit User IDs, reset passwords, and control Excel Download & Print permissions per user.</p>
+          </div>
+
+          <form onsubmit="addAdminUserID(event)" class="p-4 rounded-xl bg-obsidian border border-gold/25 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 no-print">
+            <input type="text" id="nu-id" required placeholder="User ID (e.g. ravi)" class="gold-input px-3 py-2 text-xs font-mono" />
+            <input type="text" id="nu-name" required placeholder="Full Name" class="gold-input px-3 py-2 text-xs" />
+            <input type="text" id="nu-role" required placeholder="Role" class="gold-input px-3 py-2 text-xs" />
+            <input type="text" id="nu-pw" required placeholder="Password" class="gold-input px-3 py-2 text-xs font-mono" />
+            <select id="nu-access" class="gold-input px-3 py-2 text-xs">
+              <option value="OPS">OPS</option>
+              <option value="ACC">ACC</option>
+              <option value="ALL">ALL</option>
+            </select>
+            <button type="submit" class="py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-user-plus mr-1"></i> Create ID
+            </button>
+          </form>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-obsidian text-gold border-b border-gold/25">
+                <tr>
+                  <th class="p-3">User ID</th>
+                  <th class="p-3">Name</th>
+                  <th class="p-3">Role</th>
+                  <th class="p-3">Scope</th>
+                  <th class="p-3 text-center">Download (Excel)</th>
+                  <th class="p-3 text-center">Print</th>
+                  <th class="p-3 text-center">Active</th>
+                  <th class="p-3">Password Reset</th>
+                  <th class="p-3">Save</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-800">
+                ${db.users.map((u, idx) => `
+                  <tr class="hover:bg-gold/5">
+                    <td class="p-2"><input id="uid-${idx}" value="${u.id}" ${u.id === 'admin' ? 'disabled' : ''} class="gold-input w-24 px-2 py-1 font-mono font-bold text-gold-light" /></td>
+                    <td class="p-2"><input id="uname-${idx}" value="${u.name}" class="gold-input w-36 px-2 py-1" /></td>
+                    <td class="p-2"><input id="urole-${idx}" value="${u.role}" class="gold-input w-40 px-2 py-1" /></td>
+                    <td class="p-2">
+                      <select id="uacc-${idx}" ${u.id === 'admin' ? 'disabled' : ''} class="gold-input px-2 py-1">
+                        <option value="ALL" ${u.access === 'ALL' ? 'selected' : ''}>ALL</option>
+                        <option value="OPS" ${u.access === 'OPS' ? 'selected' : ''}>OPS</option>
+                        <option value="ACC" ${u.access === 'ACC' ? 'selected' : ''}>ACC</option>
+                      </select>
+                    </td>
+                    <td class="p-2 text-center"><input type="checkbox" id="udl-${idx}" ${u.canDownload !== false ? 'checked' : ''} class="w-4 h-4 accent-amber-400 cursor-pointer" /></td>
+                    <td class="p-2 text-center"><input type="checkbox" id="upr-${idx}" ${u.canPrint !== false ? 'checked' : ''} class="w-4 h-4 accent-amber-400 cursor-pointer" /></td>
+                    <td class="p-2 text-center"><input type="checkbox" id="uact-${idx}" ${u.active !== false ? 'checked' : ''} ${u.id === 'admin' ? 'disabled' : ''} class="w-4 h-4 accent-emerald-400 cursor-pointer" /></td>
+                    <td class="p-2"><input type="text" id="upw-${idx}" value="${u.password}" class="gold-input w-28 px-2 py-1 font-mono" /></td>
+                    <td class="p-2">
+                      <button type="button" onclick="saveAdminUserAccess(${idx})" class="px-3 py-1 rounded-lg bg-gold/20 hover:bg-gold/30 text-gold-light border border-gold/40 font-bold cursor-pointer">
+                        Apply
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addAdminUserID(e) {
+      e.preventDefault();
+      const id = document.getElementById('nu-id').value.trim().toLowerCase();
+      if (db.users.some(u => u.id === id)) return showToast('User ID already exists!', 'error');
+      db.users.push({
+        id,
+        name: document.getElementById('nu-name').value.trim(),
+        role: document.getElementById('nu-role').value.trim(),
+        password: document.getElementById('nu-pw').value.trim(),
+        access: document.getElementById('nu-access').value,
+        canDownload: false,
+        canPrint: false,
+        active: true
+      });
+      addAuditLog('Created User ID', id.toUpperCase(), 'New user added by Admin');
+      showToast(`User ID "${id}" created!`, 'success');
+      renderAdminAccessView(document.getElementById('main-content'));
+    }
+
+    function saveAdminUserAccess(idx) {
+      const u = db.users[idx];
+      const oldId = u.id;
+      const oldPw = u.password;
+      const newId = u.id === 'admin' ? 'admin' : document.getElementById(`uid-${idx}`).value.trim().toLowerCase();
+      if (!newId) return showToast('User ID cannot be empty!', 'error');
+      if (newId !== oldId && db.users.some((x, i) => i !== idx && x.id === newId)) {
+        return showToast('Duplicate User ID!', 'error');
+      }
+      u.id = newId;
+      u.name = document.getElementById(`uname-${idx}`).value.trim();
+      u.role = document.getElementById(`urole-${idx}`).value.trim();
+      u.access = u.id === 'admin' ? 'ALL' : document.getElementById(`uacc-${idx}`).value;
+      u.canDownload = document.getElementById(`udl-${idx}`).checked;
+      u.canPrint = document.getElementById(`upr-${idx}`).checked;
+      u.active = u.id === 'admin' ? true : document.getElementById(`uact-${idx}`).checked;
+      u.password = document.getElementById(`upw-${idx}`).value.trim() || u.password;
+
+      if (currentUser && currentUser.id === oldId) {
+        currentUser = u;
+        document.getElementById('header-user-name').textContent = u.name;
+        document.getElementById('header-user-role').textContent = `${u.role} • ${u.access}`;
+        applyToolbarPermissions();
+      }
+
+      const changes = [];
+      if (newId !== oldId) changes.push(`ID:${oldId}->${newId}`);
+      if (u.password !== oldPw) changes.push('PW reset');
+      changes.push(`DL:${u.canDownload ? 'ON' : 'OFF'}`, `PR:${u.canPrint ? 'ON' : 'OFF'}`);
+      addAuditLog('Updated ID Access', u.id.toUpperCase(), changes.join(', '));
+      showToast(`Updated ${u.id} permissions!`, 'success');
+      renderAdminAccessView(document.getElementById('main-content'));
+    }
+
+    // Boot Login Screen
+    initLoginButtons();
+  </script>
+</body>
+</html>

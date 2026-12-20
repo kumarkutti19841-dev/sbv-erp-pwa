@@ -1,0 +1,17 @@
+{
+  "name": "SBV Enterprises ERP",
+  "short_name": "SBV ERP",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08080B",
+  "theme_color": "#D4AF37",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%2308080B'/%3E%3Ctext x='90' y='112' text-anchor='middle' fill='%23D4AF37' font-family='Arial Black,sans-serif' font-size='56' font-weight='900'%3ESBV%3C/text%3E%3C/svg%3E",
+      "sizes": "180x180",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
