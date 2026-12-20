@@ -144,6 +144,42 @@
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
 
+  <!-- CLOUD SYNC STATUS MODAL -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 no-print">
+    <div class="w-full max-w-lg bg-carbon rounded-2xl gold-border-glow p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-gold/20 pb-3">
+        <h3 class="text-sm font-bold text-gold-light uppercase"><i class="fa-solid fa-cloud-arrow-up text-gold mr-2"></i>Cross-Device Cloud Sync (Firebase)</h3>
+        <button type="button" onclick="closeSyncModal()" class="text-gray-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-gray-300 leading-relaxed">
+        Every device connected to the same <span class="text-gold-light font-mono">Workspace Room ID</span> and Firebase Realtime Database automatically stays in sync.
+      </p>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-gray-400 mb-1">Workspace Room ID (Same on all devices)</label>
+          <input type="text" id="cfg-room-id" class="gold-input w-full px-3 py-2 font-mono" placeholder="sbv-enterprises-main" />
+        </div>
+        <div>
+          <label class="block text-gray-400 mb-1">Firebase Realtime Database URL</label>
+          <input type="text" id="cfg-db-url" class="gold-input w-full px-3 py-2 font-mono" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+        </div>
+        <div>
+          <label class="block text-gray-400 mb-1">Firebase Database Secret / Auth Token (optional if public test rules)</label>
+          <input type="password" id="cfg-db-auth" class="gold-input w-full px-3 py-2 font-mono" placeholder="Leave blank if rules allow read/write" />
+        </div>
+      </div>
+      <div class="flex flex-wrap justify-between gap-2 pt-2">
+        <button type="button" onclick="forcePullCloud()" class="px-3.5 py-2 rounded-xl bg-obsidian text-gold-light border border-gold/30 text-xs font-semibold cursor-pointer">
+          <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Pull Latest Now
+        </button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeSyncModal()" class="px-3.5 py-2 rounded-xl bg-obsidian text-gray-300 border border-gold/20 text-xs cursor-pointer">Cancel</button>
+          <button type="button" onclick="saveSyncConfigFromModal()" class="px-4 py-2 rounded-xl gold-gradient-bg text-obsidian font-bold text-xs cursor-pointer">Save & Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- 1. LOGIN PORTAL VIEW                                                  -->
   <!-- ===================================================================== -->
@@ -153,7 +189,6 @@
       <!-- Left Branding Panel -->
       <div class="lg:col-span-5 p-8 bg-gradient-to-b from-[#17140C] to-obsidian border-b lg:border-b-0 lg:border-r border-gold/20 flex flex-col justify-between">
         <div>
-          <!-- Custom SVG SBV Metallic Gold Logo -->
           <div class="flex items-center gap-3 mb-6">
             <svg class="w-16 h-12" viewBox="0 0 180 110" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
@@ -200,8 +235,8 @@
         </div>
 
         <div class="mt-6 pt-4 border-t border-gold/15 flex items-center justify-between text-[11px] text-gray-500">
-          <span>ERP v2.6 • FY 2026-27</span>
-          <span class="text-gold"><i class="fa-solid fa-lock mr-1"></i>Audit Enabled</span>
+          <span>ERP v2.7 • Multi-Device Sync</span>
+          <span id="login-sync-badge" class="text-amber-400"><i class="fa-solid fa-cloud mr-1"></i>Local Only</span>
         </div>
       </div>
 
@@ -213,9 +248,9 @@
           </span>
           <h2 class="text-2xl font-bold text-white">Sign in to SBV ERP Portal</h2>
           <p class="text-xs text-gray-400 mt-1">Enter your assigned User ID and Password to access the SBV Enterprises ERP Portal.</p>
-          <div class="mt-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-500/30 text-[11px] text-amber-200">
-            <i class="fa-solid fa-shield-halved mr-1 text-amber-400"></i>
-            Staff Copy: Login credentials, Print & Excel permissions are managed by Admin.
+          <div class="mt-2 px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-500/30 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+            <span><i class="fa-solid fa-shield-halved mr-1 text-amber-400"></i>Same data stays synced across devices when Cloud Sync is configured.</span>
+            <button type="button" onclick="openSyncModal()" class="underline text-amber-300 hover:text-white shrink-0 cursor-pointer">Sync Setup</button>
           </div>
         </div>
 
@@ -369,6 +404,12 @@
             class="px-3.5 py-2 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
             <i class="fa-solid fa-file-excel text-emerald-400"></i> <span>Excel Convert</span>
           </button>
+
+          <button id="btn-sync" onclick="openSyncModal()" title="Cross-Device Cloud Sync Settings"
+            class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-gold/15 text-gold-light border border-gold/30 text-xs font-semibold flex items-center gap-2 transition cursor-pointer">
+            <i id="sync-status-icon" class="fa-solid fa-cloud-slash text-amber-400"></i>
+            <span id="sync-status-text">Sync Off</span>
+          </button>
         </div>
 
         <div class="flex items-center gap-3">
@@ -429,6 +470,7 @@
     ];
 
     const DEFAULT_DB = {
+      updatedAt: 1,
       company: {
         name: 'SBV ENTERPRISES',
         proprietor: 'SURENDAR DHANASEKARAN',
@@ -579,7 +621,7 @@
           items: [
             { code: 'ITEM-009', name: 'CNC Carbide Insert TNMG160408', hsn: '8209', unit: 'Pkt', qty: 100, rate: 2100, disc: 0, gst: 18 }
           ],
-          taxable: 210000, cgst: 0, sgst: 0, igst: 37800, total: 247800, paymentStatus: 'Pending', createdBy: 'Surender Dhanasekaran'
+          taxable: 210000, cgst: 0, sgst: 0, igst: 37800, total: 247800, paymentStatus: 'Pending', createdBy: 'Deepak'
         },
         {
           no: 'INV/2026-27/004', date: '2026-04-15', refPo: 'AMPL/PO/119', vehicleNo: 'TN 85 GH 1190',
@@ -616,16 +658,28 @@
     };
 
     const STORAGE_KEY = 'SBV_ENTERPRISES_ERP_DB_V8';
+    const SYNC_CFG_KEY = 'SBV_ENTERPRISES_SYNC_CFG_V1';
+
+    let syncConfig = JSON.parse(localStorage.getItem(SYNC_CFG_KEY) || 'null') || {
+      roomId: 'sbv-enterprises-main',
+      dbUrl: '',
+      auth: ''
+    };
+
     let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DB));
     if (!Array.isArray(db.dcs)) db.dcs = JSON.parse(JSON.stringify(DEFAULT_DB.dcs));
     if (!Array.isArray(db.grns)) db.grns = JSON.parse(JSON.stringify(DEFAULT_DB.grns));
     if (!Array.isArray(db.users) || !db.users.length) {
       db.users = JSON.parse(JSON.stringify(ERP_USERS));
     }
+    if (!db.updatedAt) db.updatedAt = Date.now();
+
     let currentUser = null;
     let currentView = 'dashboard';
     let navHistory = [];
     let activeLogTab = 'quotations';
+    let syncEventSource = null;
+    let isApplyingRemote = false;
 
     let qtLines = [];
     let poLines = [];
@@ -637,8 +691,188 @@
       return Boolean(currentUser && currentUser.id === 'admin' && currentUser.canDelete !== false);
     }
 
-    function saveDB() {
+    function getSyncEndpoint() {
+      const base = (syncConfig.dbUrl || '').trim().replace(/\/+$/, '');
+      const room = encodeURIComponent((syncConfig.roomId || 'sbv-enterprises-main').trim() || 'sbv-enterprises-main');
+      if (!base) return '';
+      const authParam = syncConfig.auth ? `?auth=${encodeURIComponent(syncConfig.auth.trim())}` : '';
+      return `${base}/sbv_erp_rooms/${room}.json${authParam}`;
+    }
+
+    function updateSyncUI(state = 'off') {
+      const icon = document.getElementById('sync-status-icon');
+      const text = document.getElementById('sync-status-text');
+      const loginBadge = document.getElementById('login-sync-badge');
+      if (!icon || !text) return;
+      if (state === 'live') {
+        icon.className = 'fa-solid fa-cloud-bolt text-emerald-400';
+        text.textContent = 'Synced Live';
+        if (loginBadge) {
+          loginBadge.className = 'text-emerald-400';
+          loginBadge.innerHTML = '<i class="fa-solid fa-cloud-bolt mr-1"></i>Cloud Sync Live';
+        }
+      } else if (state === 'syncing') {
+        icon.className = 'fa-solid fa-arrows-rotate fa-spin text-sky-400';
+        text.textContent = 'Syncing...';
+      } else if (state === 'error') {
+        icon.className = 'fa-solid fa-cloud-exclamation text-red-400';
+        text.textContent = 'Sync Error';
+      } else {
+        icon.className = 'fa-solid fa-cloud-slash text-amber-400';
+        text.textContent = 'Sync Off';
+        if (loginBadge) {
+          loginBadge.className = 'text-amber-400';
+          loginBadge.innerHTML = '<i class="fa-solid fa-cloud mr-1"></i>Local Only';
+        }
+      }
+    }
+
+    function openSyncModal() {
+      document.getElementById('cfg-room-id').value = syncConfig.roomId || 'sbv-enterprises-main';
+      document.getElementById('cfg-db-url').value = syncConfig.dbUrl || '';
+      document.getElementById('cfg-db-auth').value = syncConfig.auth || '';
+      document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').classList.add('hidden');
+    }
+
+    function saveSyncConfigFromModal() {
+      syncConfig = {
+        roomId: (document.getElementById('cfg-room-id').value || 'sbv-enterprises-main').trim(),
+        dbUrl: (document.getElementById('cfg-db-url').value || '').trim(),
+        auth: (document.getElementById('cfg-db-auth').value || '').trim()
+      };
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncConfig));
+      closeSyncModal();
+      startRealtimeSync();
+      if (getSyncEndpoint()) {
+        forcePullCloud().then(() => pushDBToCloud(true));
+      } else {
+        updateSyncUI('off');
+        showToast('Cloud Sync disabled (no Firebase URL set).', 'gold');
+      }
+    }
+
+    async function pushDBToCloud(force = false) {
+      const url = getSyncEndpoint();
+      if (!url || isApplyingRemote) return;
+      try {
+        updateSyncUI('syncing');
+        const payload = { ...db, updatedAt: Date.now() };
+        db.updatedAt = payload.updatedAt;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        const res = await fetch(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        updateSyncUI('live');
+        if (force) showToast('Synced to cloud for all devices!', 'success');
+      } catch (err) {
+        console.warn('Cloud push failed:', err);
+        updateSyncUI('error');
+      }
+    }
+
+    function applyRemoteDB(remote) {
+      if (!remote || typeof remote !== 'object') return;
+      const remoteTs = Number(remote.updatedAt || 0);
+      const localTs = Number(db.updatedAt || 0);
+      if (remoteTs <= localTs) return;
+
+      isApplyingRemote = true;
+      db = remote;
+      if (!Array.isArray(db.dcs)) db.dcs = [];
+      if (!Array.isArray(db.grns)) db.grns = [];
+      if (!Array.isArray(db.users) || !db.users.length) db.users = JSON.parse(JSON.stringify(ERP_USERS));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+
+      if (currentUser) {
+        const refreshed = db.users.find(u => u.id === currentUser.id);
+        if (refreshed) {
+          currentUser = refreshed;
+          document.getElementById('header-user-name').textContent = refreshed.name;
+          document.getElementById('header-user-role').textContent = `${refreshed.role} • ${refreshed.access}`;
+          applyToolbarPermissions();
+        }
+        navigateTo(currentView, false);
+        showToast('Live update received from another device!', 'success');
+      }
+      isApplyingRemote = false;
+      updateSyncUI('live');
+    }
+
+    async function forcePullCloud() {
+      const url = getSyncEndpoint();
+      if (!url) return showToast('Configure Firebase URL first in Sync Setup.', 'error');
+      try {
+        updateSyncUI('syncing');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remote = await res.json();
+        if (remote) {
+          db.updatedAt = 0;
+          applyRemoteDB(remote);
+          showToast('Pulled latest data from cloud!', 'success');
+        } else {
+          await pushDBToCloud(true);
+        }
+      } catch (err) {
+        updateSyncUI('error');
+        showToast('Could not pull from cloud. Check URL & rules.', 'error');
+      }
+    }
+
+    function startRealtimeSync() {
+      if (syncEventSource) {
+        syncEventSource.close();
+        syncEventSource = null;
+      }
+      const url = getSyncEndpoint();
+      if (!url || typeof EventSource === 'undefined') {
+        updateSyncUI('off');
+        return;
+      }
+      updateSyncUI('live');
+      try {
+        const sseUrl = url.includes('?') ? `${url}&accept=text/event-stream` : `${url}?accept=text/event-stream`;
+        const es = new EventSource(sseUrl);
+        syncEventSource = es;
+
+        es.addEventListener('put', async (e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.path === '/' && msg.data) {
+              applyRemoteDB(msg.data);
+            } else {
+              const res = await fetch(url);
+              if (res.ok) applyRemoteDB(await res.json());
+            }
+          } catch (_) {}
+        });
+
+        es.addEventListener('patch', async () => {
+          try {
+            const res = await fetch(url);
+            if (res.ok) applyRemoteDB(await res.json());
+          } catch (_) {}
+        });
+
+        es.onerror = () => {
+          updateSyncUI('error');
+        };
+      } catch (_) {
+        updateSyncUI('error');
+      }
+    }
+
+    function saveDB() {
+      db.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      pushDBToCloud(false);
     }
 
     function addAuditLog(action, ref, details) {
@@ -697,7 +931,14 @@
       return `${prefix}/2026-27/${nextNum}`;
     }
 
-    function initLoginButtons() {}
+    function initLoginButtons() {
+      startRealtimeSync();
+      if (getSyncEndpoint()) {
+        fetch(getSyncEndpoint()).then(r => r.ok ? r.json() : null).then(remote => {
+          if (remote) applyRemoteDB(remote);
+        }).catch(() => {});
+      }
+    }
 
     function applyToolbarPermissions() {
       if (!currentUser) return;
@@ -856,7 +1097,7 @@
         saveGRN();
       } else {
         saveDB();
-        addAuditLog('Manual State Save', currentView.toUpperCase(), 'Synchronized local ERP database');
+        addAuditLog('Manual State Save', currentView.toUpperCase(), 'Synchronized local & cloud ERP database');
         showToast('All ERP data & logs saved securely!', 'success');
       }
     }
@@ -1109,52 +1350,28 @@
 
         if (currentView === 'quotation') {
           const rows = qtLines.map((l, i) => ({
-            'S.No': i + 1,
-            'Item Code': l.code,
-            'Description': l.name,
-            'HSN/SAC': l.hsn,
-            'Unit': l.unit,
-            'Qty': l.qty,
-            'Rate (INR)': l.rate,
-            'Discount %': l.disc,
-            'GST %': l.gst,
-            'Taxable Value': (l.qty * l.rate * (1 - l.disc / 100)).toFixed(2)
+            'S.No': i + 1, 'Item Code': l.code, 'Description': l.name, 'HSN/SAC': l.hsn,
+            'Unit': l.unit, 'Qty': l.qty, 'Rate (INR)': l.rate, 'Discount %': l.disc,
+            'GST %': l.gst, 'Taxable Value': (l.qty * l.rate * (1 - l.disc / 100)).toFixed(2)
           }));
-          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]);
-          XLSX.utils.book_append_sheet(wb, ws, 'Quotation_Draft');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]), 'Quotation_Draft');
         } else if (currentView === 'po') {
           const rows = poLines.map((l, i) => ({
-            'S.No': i + 1,
-            'Item Code': l.code,
-            'Description': l.name,
-            'HSN/SAC': l.hsn,
-            'Unit': l.unit,
-            'Qty': l.qty,
-            'Buy Rate (INR)': l.rate,
-            'GST %': l.gst,
+            'S.No': i + 1, 'Item Code': l.code, 'Description': l.name, 'HSN/SAC': l.hsn,
+            'Unit': l.unit, 'Qty': l.qty, 'Buy Rate (INR)': l.rate, 'GST %': l.gst,
             'Taxable Value': (l.qty * l.rate).toFixed(2)
           }));
-          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]);
-          XLSX.utils.book_append_sheet(wb, ws, 'PO_Draft');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No line items entered' }]), 'PO_Draft');
         } else if (currentView === 'invoice') {
           const vehicleNo = (document.getElementById('invoice-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
           const refPo = (document.getElementById('invoice-refpo')?.value || '').trim() || 'DIRECT';
           const rows = invLines.map((l, i) => ({
-            'S.No': i + 1,
-            'Ref PO': refPo,
-            'Vehicle No': vehicleNo,
-            'Item Code': l.code,
-            'Description': l.name,
-            'HSN/SAC': l.hsn,
-            'Unit': l.unit,
-            'Qty': l.qty,
-            'Rate (INR)': l.rate,
-            'Discount %': l.disc,
-            'GST %': l.gst,
+            'S.No': i + 1, 'Ref PO': refPo, 'Vehicle No': vehicleNo, 'Item Code': l.code,
+            'Description': l.name, 'HSN/SAC': l.hsn, 'Unit': l.unit, 'Qty': l.qty,
+            'Rate (INR)': l.rate, 'Discount %': l.disc, 'GST %': l.gst,
             'Taxable Value': (l.qty * l.rate * (1 - l.disc / 100)).toFixed(2)
           }));
-          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Ref PO': refPo, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]);
-          XLSX.utils.book_append_sheet(wb, ws, 'Tax_Invoice_Draft');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Ref PO': refPo, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]), 'Tax_Invoice_Draft');
         } else if (currentView === 'dc') {
           const vehicleNo = (document.getElementById('dc-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
           const dcType = document.getElementById('dc-type')?.value || 'Non-Returnable';
@@ -1163,8 +1380,7 @@
             'Description': l.name, 'HSN/SAC': l.hsn, 'Unit': l.unit, 'Qty': l.qty,
             'Rate (INR)': l.rate, 'Taxable Value': (l.qty * l.rate).toFixed(2)
           }));
-          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'DC Type': dcType, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]);
-          XLSX.utils.book_append_sheet(wb, ws, 'DC_Draft');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'DC Type': dcType, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]), 'DC_Draft');
         } else if (currentView === 'grn') {
           const grnType = document.getElementById('grn-type')?.value || 'Trading (Stock)';
           const refPo = (document.getElementById('grn-refpo')?.value || '').trim() || 'DIRECT';
@@ -1175,8 +1391,7 @@
             'Received Qty': l.recvQty, 'Rejected Qty': l.rejQty, 'Accepted Qty': Math.max(0, (l.recvQty || 0) - (l.rejQty || 0)),
             'Rate': l.rate, 'Taxable Value': (Math.max(0, (l.recvQty || 0) - (l.rejQty || 0)) * l.rate).toFixed(2)
           }));
-          const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'GRN Type': grnType, 'Ref PO': refPo, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]);
-          XLSX.utils.book_append_sheet(wb, ws, 'GRN_Draft');
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'GRN Type': grnType, 'Ref PO': refPo, 'Vehicle No': vehicleNo, Info: 'No line items entered' }]), 'GRN_Draft');
         } else {
           XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.quotations.map(q => ({
             'Quotation No': q.no, 'Date': q.date, 'Valid Until': q.validUntil, 'Customer ID': q.customerId,
@@ -1208,12 +1423,14 @@
             'Vehicle No': d.vehicleNo || 'N/A', 'Customer ID': d.customerId, 'Customer Name': d.customerName,
             'Taxable': d.taxable, 'Status': d.status, 'Created By': d.createdBy
           }))), 'DC_Log');
+
           XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((db.grns || []).map(g => ({
             'GRN No': g.no, 'Date': g.date, 'GRN Type': g.grnType || 'Trading (Stock)', 'Ref PO': g.refPo || 'N/A',
             'Supplier Invoice': g.invoiceNo || 'N/A', 'Vehicle No': g.vehicleNo || 'N/A', 'Supplier ID': g.supplierId,
             'Supplier Name': g.supplierName, 'QC Status': g.qcStatus, 'Taxable': g.taxable, 'GST': g.gstAmt,
             'Total': g.total, 'Status': g.status, 'Created By': g.createdBy
           }))), 'GRN_Log');
+
           XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.auditLogs), 'Audit_Trail_Log');
           fileName = `SBV_Enterprises_Full_ERP_Registers_${todayISO()}.xlsx`;
         }
@@ -1227,12 +1444,8 @@
       }
     }
 
-    // Admin-only delete helpers for Logs, Customer Master, Supplier Master & Item Master
     function deleteLogRecord(type, refNo) {
-      if (!canDeleteRecords()) {
-        showToast('Only Admin ID can delete Log entries!', 'error');
-        return;
-      }
+      if (!canDeleteRecords()) return showToast('Only Admin ID can delete Log entries!', 'error');
       if (!confirm(`Delete ${type.toUpperCase()} log entry ${refNo}?`)) return;
       if (type === 'quotations') db.quotations = db.quotations.filter(q => q.no !== refNo);
       else if (type === 'pos') db.pos = db.pos.filter(p => p.no !== refNo);
@@ -1245,13 +1458,9 @@
     }
 
     function deleteAuditLogEntry(idx) {
-      if (!canDeleteRecords()) {
-        showToast('Only Admin ID can delete Audit Trail logs!', 'error');
-        return;
-      }
+      if (!canDeleteRecords()) return showToast('Only Admin ID can delete Audit Trail logs!', 'error');
       const entry = db.auditLogs[idx];
-      if (!entry) return;
-      if (!confirm(`Delete audit log entry [${entry.ref}]?`)) return;
+      if (!entry || !confirm(`Delete audit log entry [${entry.ref}]?`)) return;
       db.auditLogs.splice(idx, 1);
       saveDB();
       showToast('Audit log entry deleted!', 'success');
@@ -1259,10 +1468,7 @@
     }
 
     function clearAllAuditLogs() {
-      if (!canDeleteRecords()) {
-        showToast('Only Admin ID can clear Audit Trail logs!', 'error');
-        return;
-      }
+      if (!canDeleteRecords()) return showToast('Only Admin ID can clear Audit Trail logs!', 'error');
       if (!confirm('Clear ALL Audit Trail log entries?')) return;
       const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
       db.auditLogs = [{ timestamp: now, user: 'Admin', action: 'Cleared Audit Trail', ref: 'AUDIT-LOG', details: 'All previous audit entries cleared by Admin' }];
@@ -1272,10 +1478,7 @@
     }
 
     function deleteCustomerRecord(custId) {
-      if (!canDeleteRecords()) {
-        showToast('Only Admin ID can delete Customer Codes!', 'error');
-        return;
-      }
+      if (!canDeleteRecords()) return showToast('Only Admin ID can delete Customer Codes!', 'error');
       if (!confirm(`Delete Customer Code ${custId}?`)) return;
       db.customers = db.customers.filter(c => c.id !== custId);
       addAuditLog('Deleted Customer Code', custId, `Removed ${custId} from Customer Master`);
@@ -1284,10 +1487,7 @@
     }
 
     function deleteSupplierRecord(supId) {
-      if (!canDeleteRecords()) {
-        showToast('Only Admin ID can delete Supplier Codes!', 'error');
-        return;
-      }
+      if (!canDeleteRecords()) return showToast('Only Admin ID can delete Supplier Codes!', 'error');
       if (!confirm(`Delete Supplier Code ${supId}?`)) return;
       db.suppliers = db.suppliers.filter(s => s.id !== supId);
       addAuditLog('Deleted Supplier Code', supId, `Removed ${supId} from Supplier Master`);
@@ -1296,10 +1496,7 @@
     }
 
     function deleteItemRecord(itemCode) {
-      if (!canDeleteRecords()) {
-        showToast('Only Admin ID can delete Item Codes!', 'error');
-        return;
-      }
+      if (!canDeleteRecords()) return showToast('Only Admin ID can delete Item Codes!', 'error');
       if (!confirm(`Delete Item Code ${itemCode}?`)) return;
       db.items = db.items.filter(i => i.code !== itemCode);
       addAuditLog('Deleted Item Code', itemCode, `Removed ${itemCode} from Item Master`);
@@ -1728,10 +1925,7 @@
     function saveQuotation() {
       const no = document.getElementById('qt-no').value.trim();
       const customerName = document.getElementById('qt-cust-name').value.trim();
-      if (!no || !customerName) {
-        showToast('Please select a valid Customer Code first!', 'error');
-        return;
-      }
+      if (!no || !customerName) return showToast('Please select a valid Customer Code first!', 'error');
       const totals = recalcQuotation();
       const record = {
         no,
@@ -1960,10 +2154,7 @@
     function savePO() {
       const no = document.getElementById('po-no').value.trim();
       const supplierName = document.getElementById('po-sup-name').value.trim();
-      if (!no || !supplierName) {
-        showToast('Please select a valid Supplier Code first!', 'error');
-        return;
-      }
+      if (!no || !supplierName) return showToast('Please select a valid Supplier Code first!', 'error');
       const totals = recalcPO();
       const status = document.getElementById('po-status').value;
 
@@ -2224,10 +2415,7 @@
       const no = document.getElementById('invoice-no').value.trim();
       const customerName = document.getElementById('invoice-cust-name').value.trim();
       const vehicleNo = (document.getElementById('invoice-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
-      if (!no || !customerName) {
-        showToast('Please select a valid Customer Code first!', 'error');
-        return;
-      }
+      if (!no || !customerName) return showToast('Please select a valid Customer Code first!', 'error');
       const totals = recalcInvoice();
       const isNew = !db.invoices.some(i => i.no === no);
 
@@ -2472,10 +2660,7 @@
       const customerName = document.getElementById('dc-cust-name').value.trim();
       const vehicleNo = (document.getElementById('dc-vehicle')?.value || '').trim().toUpperCase() || 'N/A';
       const dcType = document.getElementById('dc-type')?.value || 'Non-Returnable';
-      if (!no || !customerName) {
-        showToast('Please select a valid Customer Code first!', 'error');
-        return;
-      }
+      if (!no || !customerName) return showToast('Please select a valid Customer Code first!', 'error');
       const { taxable } = recalcDC();
       const record = {
         no,
@@ -2822,17 +3007,9 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian text-gold border-b border-gold/25">
               <tr>
-                <th class="p-3">Quotation No</th>
-                <th class="p-3">Date</th>
-                <th class="p-3">Cust Code</th>
-                <th class="p-3">Customer Name</th>
-                <th class="p-3">Taxable</th>
-                <th class="p-3">GST</th>
-                <th class="p-3">Grand Total</th>
-                <th class="p-3">Status</th>
-                <th class="p-3">Created By</th>
-                <th class="p-3 no-print">Action</th>
-                <th class="p-3 no-print">Delete</th>
+                <th class="p-3">Quotation No</th><th class="p-3">Date</th><th class="p-3">Cust Code</th><th class="p-3">Customer Name</th>
+                <th class="p-3">Taxable</th><th class="p-3">GST</th><th class="p-3">Grand Total</th><th class="p-3">Status</th>
+                <th class="p-3">Created By</th><th class="p-3 no-print">Action</th><th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -2854,7 +3031,6 @@
                       </button>
                     ` : '<span class="text-[10px] text-gray-500">Invoiced</span>'}
                   </td>
-                </tr>
                   <td class="p-3 no-print">
                     ${canDeleteRecords() ? `
                       <button onclick="deleteLogRecord('quotations', '${q.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
@@ -2862,6 +3038,7 @@
                       </button>
                     ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
                   </td>
+                </tr>
               `).join('')}
             </tbody>
           </table>
@@ -2871,16 +3048,9 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian text-gold border-b border-gold/25">
               <tr>
-                <th class="p-3">PO No</th>
-                <th class="p-3">PO Date</th>
-                <th class="p-3">Supplier ID</th>
-                <th class="p-3">Supplier Name</th>
-                <th class="p-3">Taxable</th>
-                <th class="p-3">Input GST</th>
-                <th class="p-3">Total PO Value</th>
-                <th class="p-3">Status</th>
-                <th class="p-3">Created By</th>
-                <th class="p-3 no-print">Delete</th>
+                <th class="p-3">PO No</th><th class="p-3">PO Date</th><th class="p-3">Supplier ID</th><th class="p-3">Supplier Name</th>
+                <th class="p-3">Taxable</th><th class="p-3">Input GST</th><th class="p-3">Total PO Value</th><th class="p-3">Status</th>
+                <th class="p-3">Created By</th><th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -2912,17 +3082,9 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian text-gold border-b border-gold/25">
               <tr>
-                <th class="p-3">Invoice No</th>
-                <th class="p-3">Date</th>
-                <th class="p-3">Vehicle No</th>
-                <th class="p-3">Customer Name</th>
-                <th class="p-3">Taxable</th>
-                <th class="p-3">CGST+SGST/IGST</th>
-                <th class="p-3">Invoice Total</th>
-                <th class="p-3">Payment</th>
-                <th class="p-3">Created By</th>
-                <th class="p-3 no-print">Update</th>
-                <th class="p-3 no-print">Delete</th>
+                <th class="p-3">Invoice No</th><th class="p-3">Date</th><th class="p-3">Vehicle No</th><th class="p-3">Customer Name</th>
+                <th class="p-3">Taxable</th><th class="p-3">CGST+SGST/IGST</th><th class="p-3">Invoice Total</th><th class="p-3">Payment</th>
+                <th class="p-3">Created By</th><th class="p-3 no-print">Update</th><th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -2950,7 +3112,6 @@
                       </button>
                     ` : '<span class="text-[10px] text-emerald-400"><i class="fa-solid fa-check"></i> Settled</span>'}
                   </td>
-                </tr>
                   <td class="p-3 no-print">
                     ${canDeleteRecords() ? `
                       <button onclick="deleteLogRecord('invoices', '${inv.no}')" class="px-2.5 py-1 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 border border-red-500/40 text-[10px] font-bold cursor-pointer">
@@ -2958,6 +3119,7 @@
                       </button>
                     ` : '<span class="text-[10px] text-gray-500"><i class="fa-solid fa-lock mr-1"></i>Admin Only</span>'}
                   </td>
+                </tr>
               `).join('')}
             </tbody>
           </table>
@@ -2967,15 +3129,8 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian text-gold border-b border-gold/25">
               <tr>
-                <th class="p-3">DC No</th>
-                <th class="p-3">Date</th>
-                <th class="p-3">DC Type</th>
-                <th class="p-3">Vehicle No</th>
-                <th class="p-3">Customer Name</th>
-                <th class="p-3">Value</th>
-                <th class="p-3">Status</th>
-                <th class="p-3">Created By</th>
-                <th class="p-3 no-print">Delete</th>
+                <th class="p-3">DC No</th><th class="p-3">Date</th><th class="p-3">DC Type</th><th class="p-3">Vehicle No</th>
+                <th class="p-3">Customer Name</th><th class="p-3">Value</th><th class="p-3">Status</th><th class="p-3">Created By</th><th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -3006,16 +3161,9 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian text-gold border-b border-gold/25">
               <tr>
-                <th class="p-3">GRN No</th>
-                <th class="p-3">Date</th>
-                <th class="p-3">Type</th>
-                <th class="p-3">Ref PO</th>
-                <th class="p-3">Vehicle No</th>
-                <th class="p-3">Supplier Name</th>
-                <th class="p-3">QC Status</th>
-                <th class="p-3">Total</th>
-                <th class="p-3">Created By</th>
-                <th class="p-3 no-print">Delete</th>
+                <th class="p-3">GRN No</th><th class="p-3">Date</th><th class="p-3">Type</th><th class="p-3">Ref PO</th>
+                <th class="p-3">Vehicle No</th><th class="p-3">Supplier Name</th><th class="p-3">QC Status</th><th class="p-3">Total</th>
+                <th class="p-3">Created By</th><th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -3064,12 +3212,8 @@
           <table class="w-full text-left text-xs">
             <thead class="bg-obsidian text-gold border-b border-gold/25">
               <tr>
-                <th class="p-3">Timestamp</th>
-                <th class="p-3">ERP User</th>
-                <th class="p-3">Action</th>
-                <th class="p-3">Document / Ref</th>
-                <th class="p-3">Details</th>
-                <th class="p-3 no-print">Delete</th>
+                <th class="p-3">Timestamp</th><th class="p-3">ERP User</th><th class="p-3">Action</th>
+                <th class="p-3">Document / Ref</th><th class="p-3">Details</th><th class="p-3 no-print">Delete</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-800">
@@ -3153,14 +3297,8 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-obsidian text-gold border-b border-gold/25">
                 <tr>
-                  <th class="p-3">Cust Code</th>
-                  <th class="p-3">Company Name</th>
-                  <th class="p-3">Contact</th>
-                  <th class="p-3">Phone</th>
-                  <th class="p-3">GSTIN</th>
-                  <th class="p-3">State</th>
-                  <th class="p-3">Address</th>
-                  <th class="p-3 no-print">Delete</th>
+                  <th class="p-3">Cust Code</th><th class="p-3">Company Name</th><th class="p-3">Contact</th><th class="p-3">Phone</th>
+                  <th class="p-3">GSTIN</th><th class="p-3">State</th><th class="p-3">Address</th><th class="p-3 no-print">Delete</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
@@ -3234,14 +3372,8 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-obsidian text-gold border-b border-gold/25">
                 <tr>
-                  <th class="p-3">Supplier ID</th>
-                  <th class="p-3">Supplier Name</th>
-                  <th class="p-3">Contact</th>
-                  <th class="p-3">Phone</th>
-                  <th class="p-3">GSTIN</th>
-                  <th class="p-3">Terms</th>
-                  <th class="p-3">Address</th>
-                  <th class="p-3 no-print">Delete</th>
+                  <th class="p-3">Supplier ID</th><th class="p-3">Supplier Name</th><th class="p-3">Contact</th><th class="p-3">Phone</th>
+                  <th class="p-3">GSTIN</th><th class="p-3">Terms</th><th class="p-3">Address</th><th class="p-3 no-print">Delete</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
@@ -3314,16 +3446,9 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-obsidian text-gold border-b border-gold/25">
                 <tr>
-                  <th class="p-3">Item Code</th>
-                  <th class="p-3">Item Description</th>
-                  <th class="p-3">Category</th>
-                  <th class="p-3">HSN</th>
-                  <th class="p-3">Unit</th>
-                  <th class="p-3">Buy Rate</th>
-                  <th class="p-3">Sell Rate</th>
-                  <th class="p-3">Current Stock</th>
-                  <th class="p-3">Status</th>
-                  <th class="p-3 no-print">Delete</th>
+                  <th class="p-3">Item Code</th><th class="p-3">Item Description</th><th class="p-3">Category</th><th class="p-3">HSN</th>
+                  <th class="p-3">Unit</th><th class="p-3">Buy Rate</th><th class="p-3">Sell Rate</th><th class="p-3">Current Stock</th>
+                  <th class="p-3">Status</th><th class="p-3 no-print">Delete</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
@@ -3372,11 +3497,7 @@
         unit: document.getElementById('new-i-unit').value.trim(),
         buyRate: Number(document.getElementById('new-i-buy').value),
         sellRate: Number(document.getElementById('new-i-sell').value),
-        gst: 18,
-        reorder: 20,
-        opening: 100,
-        inward: 0,
-        outward: 0
+        gst: 18, reorder: 20, opening: 100, inward: 0, outward: 0
       };
       db.items.push(it);
       addAuditLog('Added Catalog Item', it.code, `${it.name} (Sell: ${formatINR(it.sellRate)})`);
@@ -3412,16 +3533,9 @@
             <table class="w-full text-left text-xs">
               <thead class="bg-obsidian text-gold border-b border-gold/25">
                 <tr>
-                  <th class="p-3">User ID</th>
-                  <th class="p-3">Name</th>
-                  <th class="p-3">Role</th>
-                  <th class="p-3">Scope</th>
-                  <th class="p-3 text-center">Download (Excel)</th>
-                  <th class="p-3 text-center">Print</th>
-                  <th class="p-3 text-center">Delete (Admin)</th>
-                  <th class="p-3 text-center">Active</th>
-                  <th class="p-3">Password Reset</th>
-                  <th class="p-3">Save</th>
+                  <th class="p-3">User ID</th><th class="p-3">Name</th><th class="p-3">Role</th><th class="p-3">Scope</th>
+                  <th class="p-3 text-center">Download (Excel)</th><th class="p-3 text-center">Print</th><th class="p-3 text-center">Delete (Admin)</th>
+                  <th class="p-3 text-center">Active</th><th class="p-3">Password Reset</th><th class="p-3">Save</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-800">
